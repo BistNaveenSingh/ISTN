@@ -1,0 +1,105 @@
+{
+  "project": {
+    "name": "India Shared Transport Network (ISTN)",
+    "description": "Coordination and matching platform for empty-return truck capacity and pending cargo shipments across India.",
+    "version": "1.0.0",
+    "architecture_pattern": "Client-Server Full Stack SPA with REST API"
+  },
+  "stack": {
+    "backend": {
+      "language": "Python 3.14",
+      "framework": "FastAPI",
+      "asgi_server": "Uvicorn",
+      "data_validation": "Pydantic v2",
+      "endpoint_docs": [
+        "Swagger UI (http://localhost:8000/docs)",
+        "ReDoc (http://localhost:8000/redoc)"
+      ]
+    },
+    "database": {
+      "engine": "SQLite 3",
+      "file": "backend/istn.db",
+      "orm": "SQLAlchemy 2.0",
+      "models": [
+        "User",
+        "Shipment",
+        "Truck",
+        "Booking",
+        "StatusHistory"
+      ]
+    },
+    "security_and_auth": {
+      "token_mechanism": "JSON Web Tokens (JWT / PyJWT)",
+      "token_type": "Bearer",
+      "password_hashing": "Bcrypt / Passlib",
+      "authorization": "Role-Based Access Control (RBAC)",
+      "roles": [
+        "shipper",
+        "transporter",
+        "admin"
+      ]
+    },
+    "frontend": {
+      "architecture": "Single-Page Application (SPA)",
+      "entrypoint": "index.html",
+      "css_framework": "Tailwind CSS",
+      "typography": {
+        "primary_sans": "Inter",
+        "monospace": "JetBrains Mono"
+      },
+      "icons": "Google Material Symbols Outlined",
+      "routing": "Hash-based Client Router (#/login, #/shipper, #/transporter, #/fleet, #/matches, #/analytics)",
+      "state_management": "Local + REST API synchronization"
+    },
+    "matching_engine": {
+      "location": "backend/app/matching.py",
+      "criteria": [
+        "Exact Route Match (Origin & Destination corridor)",
+        "Date Window Proximity (±3 days)",
+        "Capacity Validation (Truck Capacity >= Shipment Weight)",
+        "Active Booking Conflict Filtering"
+      ],
+      "supported_hubs": [
+        "Mumbai",
+        "Delhi",
+        "Bengaluru",
+        "Hyderabad",
+        "Chennai",
+        "Pune",
+        "Kolkata",
+        "Ahmedabad",
+        "Jaipur",
+        "Lucknow"
+      ],
+      "pricing_formula": "Distance (km) * Cargo Weight (tons) * ₹3.50 base rate"
+    },
+    "testing_and_tooling": {
+      "test_framework": "FastAPI TestClient + HTTPX",
+      "test_runner": "python backend/test_api.py",
+      "seed_script": "python backend/seed.py"
+    }
+  },
+  "demo_credentials": [
+    {
+      "role": "shipper",
+      "email": "shipper@demo.com",
+      "password": "demo123",
+      "name": "Rajesh Sharma",
+      "company": "Apex Textiles Ltd"
+    },
+    {
+      "role": "transporter",
+      "email": "transporter@demo.com",
+      "password": "demo123",
+      "name": "Vikram Singh",
+      "company": "Singh Roadways"
+    },
+    {
+      "role": "admin",
+      "email": "admin@demo.com",
+      "password": "demo123",
+      "name": "System Admin",
+      "company": "ISTN Operations"
+    }
+  ]
+}

@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>India Shared Transport Network — ISTN</title>
+<meta name="description" content="India Shared Transport Network — match empty-return trucks with pending shipments. Zero empty returns. Maximum efficiency."/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "on-tertiary-fixed":"#002204","secondary-container":"#fd8b00","on-tertiary-container":"#53a252",
+        "surface-container-highest":"#e0e3e5","surface-container-lowest":"#ffffff","on-surface":"#181c1e",
+        "on-primary-fixed":"#0b1d2d","on-error":"#ffffff","primary":"#041627","primary-fixed":"#d2e4fb",
+        "inverse-on-surface":"#eef1f3","on-error-container":"#93000a","surface-variant":"#e0e3e5",
+        "outline":"#74777d","surface-container":"#ebeef0","on-secondary-container":"#603100",
+        "on-surface-variant":"#44474c","secondary-fixed":"#ffdcc3","error":"#ba1a1a",
+        "on-background":"#181c1e","surface-container-low":"#f1f4f6","outline-variant":"#c4c6cd",
+        "on-tertiary-fixed-variant":"#005312","on-tertiary":"#ffffff","primary-fixed-dim":"#b7c8de",
+        "surface-container-high":"#e5e9eb","surface":"#f7fafc","tertiary-fixed":"#a3f69c",
+        "background":"#f7fafc","on-secondary-fixed":"#2f1500","primary-container":"#1a2b3c",
+        "inverse-surface":"#2d3133","tertiary":"#001b02","on-primary":"#ffffff",
+        "error-container":"#ffdad6","surface-dim":"#d7dadc","tertiary-container":"#003207",
+        "on-secondary":"#ffffff","tertiary-fixed-dim":"#88d982","secondary-fixed-dim":"#ffb77d",
+        "inverse-primary":"#b7c8de","on-secondary-fixed-variant":"#6e3900","secondary":"#904d00",
+        "surface-bright":"#f7fafc","on-primary-container":"#8192a7","on-primary-fixed-variant":"#38485a",
+        "surface-tint":"#4f6073"
+      },
+      borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},
+      spacing:{"md":"16px","lg":"24px","margin-mobile":"16px","margin-desktop":"32px","xl":"40px","sm":"8px","gutter":"16px","xs":"4px","base":"4px"},
+      fontFamily:{"sans":["Inter","system-ui","sans-serif"],"mono":["JetBrains Mono","monospace"]},
+      fontSize:{
+        "display-lg":["48px",{"lineHeight":"56px","letterSpacing":"-0.02em","fontWeight":"700"}],
+        "headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.01em","fontWeight":"600"}],
+        "headline-md":["24px",{"lineHeight":"32px","fontWeight":"600"}],
+        "body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}],
+        "body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],
+        "body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}],
+        "label-md":["13px",{"lineHeight":"16px","letterSpacing":"0.05em","fontWeight":"500"}],
+        "label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.08em","fontWeight":"500"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+  body{background:#f7fafc;color:#181c1e;font-family:Inter,system-ui,sans-serif}
+  .fade-in{animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .icon{font-family:'Material Symbols Outlined';font-variation-settings:'FILL' 0,'wght' 400;vertical-align:middle}
+  .icon-filled{font-family:'Material Symbols Outlined';font-variation-settings:'FILL' 1,'wght' 400;vertical-align:middle}
+  input:focus,select:focus,textarea:focus{border-color:#041627!important;box-shadow:0 0 0 1px #041627!important;outline:none}
+  .stepper-line{position:absolute;top:14px;left:14px;right:14px;height:2px;background:#c4c6cd}
+  .stepper-line-done{background:#003207}
+  ::selection{background:#d2e4fb;color:#0b1d2d}
+  .toast{position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 20px;border-radius:4px;font-size:14px;font-weight:500;animation:slideUp .3s ease,fadeOut .3s ease 2.7s forwards;box-shadow:0 10px 15px -3px rgba(0,0,0,0.1)}
+  .toast-success{background:#003207;color:#a3f69c;border:1px solid #005312}
+  .toast-error{background:#93000a;color:#ffdad6;border:1px solid #ba1a1a}
+  @keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes fadeOut{to{opacity:0;transform:translateY(-10px)}}
+</style>
+</head>
+<body class="antialiased min-h-screen">
+<div id="app"></div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  INDIA SHARED TRANSPORT NETWORK (ISTN)                      ║
+// ║  Full Single-Page Application & Logistics Matching Engine    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+// ══════════════ CONFIGURATION ══════════════
+const CITIES = ['Mumbai','Delhi','Bengaluru','Hyderabad','Chennai','Pune','Kolkata','Ahmedabad','Jaipur','Lucknow'];
+const CITY_CODES = {Mumbai:'MUM',Delhi:'DEL',Bengaluru:'BLR',Hyderabad:'HYD',Chennai:'CHE',Pune:'PUN',Kolkata:'KOL',Ahmedabad:'AMD',Jaipur:'JAI',Lucknow:'LKN'};
+const CARGO_TYPES = ['Textiles & Apparel','Electronics & Tech','Heavy Machinery','Agricultural Produce','Chemicals (Hazmat)','FMCG & Consumer Goods','Automotive Parts','Pharmaceuticals'];
+const STATUS_FLOW = ['requested','confirmed','picked_up','in_transit','delivered'];
+const STATUS_LABELS = {requested:'Requested',confirmed:'Confirmed',picked_up:'Picked Up',in_transit:'In Transit',delivered:'Delivered',cancelled:'Cancelled'};
+const MATCH_DATE_WINDOW = 3; // days
+
+// Approximate distances between major Indian cities (km)
+const DISTANCES = {
+  'Mumbai-Delhi':1400,'Mumbai-Bengaluru':980,'Mumbai-Hyderabad':710,'Mumbai-Pune':150,'Mumbai-Chennai':1340,'Mumbai-Kolkata':2050,'Mumbai-Ahmedabad':530,'Mumbai-Jaipur':1150,'Mumbai-Lucknow':1370,
+  'Delhi-Bengaluru':2150,'Delhi-Hyderabad':1550,'Delhi-Chennai':2180,'Delhi-Pune':1410,'Delhi-Kolkata':1530,'Delhi-Ahmedabad':940,'Delhi-Jaipur':280,'Delhi-Lucknow':550,
+  'Bengaluru-Hyderabad':570,'Bengaluru-Chennai':350,'Bengaluru-Pune':840,'Bengaluru-Kolkata':1880,'Bengaluru-Ahmedabad':1500,'Bengaluru-Jaipur':1870,'Bengaluru-Lucknow':1950,
+  'Hyderabad-Chennai':630,'Hyderabad-Pune':560,'Hyderabad-Kolkata':1500,'Hyderabad-Ahmedabad':1240,'Hyderabad-Jaipur':1530,'Hyderabad-Lucknow':1370,
+  'Chennai-Pune':1180,'Chennai-Kolkata':1670,'Chennai-Ahmedabad':1850,'Chennai-Jaipur':2100,'Chennai-Lucknow':2000,
+  'Pune-Kolkata':1900,'Pune-Ahmedabad':670,'Pune-Jaipur':1260,'Pune-Lucknow':1420,
+  'Kolkata-Ahmedabad':2000,'Kolkata-Jaipur':1700,'Kolkata-Lucknow':1000,
+  'Ahmedabad-Jaipur':660,'Ahmedabad-Lucknow':1100,'Jaipur-Lucknow':580
+};
+function getDistance(a,b){
+  if(!a || !b) return 800;
+  const k1=a+'-'+b, k2=b+'-'+a;
+  return DISTANCES[k1]||DISTANCES[k2]||800;
+}
+
+// ══════════════ UTILITIES ══════════════
+const U = {
+  id(){ return 'id_'+Date.now()+'_'+Math.random().toString(36).substr(2,6); },
+  hash(s){ let h=0;for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h=h&h;}return 'h_'+Math.abs(h).toString(36); },
+  cityCode(c){ if(!c) return '—'; return CITY_CODES[c]||c.substring(0,3).toUpperCase(); },
+  fmtDate(d){ if(!d)return '—'; const dt=new Date(d); return dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); },
+  shortDate(d){ if(!d)return '—'; const dt=new Date(d); return dt.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); },
+  daysBetween(a,b){ if(!a||!b)return 0; return Math.abs((new Date(a)-new Date(b))/(864e5)); },
+  escHtml(s){ if(!s) return ''; const d=document.createElement('div');d.textContent=s;return d.innerHTML; },
+  today(){ return new Date().toISOString().split('T')[0]; },
+  futureDate(days){ const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().split('T')[0]; }
+};
+
+// ══════════════ DATABASE LAYER (localStorage) ══════════════
+const DB = {
+  _g(k){ try{return JSON.parse(localStorage.getItem(k))||[];}catch{return [];} },
+  _s(k,v){ localStorage.setItem(k,JSON.stringify(v)); },
+  get users(){ return this._g('istn_users'); },
+  set users(v){ this._s('istn_users',v); },
+  get shipments(){ return this._g('istn_shipments'); },
+  set shipments(v){ this._s('istn_shipments',v); },
+  get trucks(){ return this._g('istn_trucks'); },
+  set trucks(v){ this._s('istn_trucks',v); },
+  get bookings(){ return this._g('istn_bookings'); },
+  set bookings(v){ this._s('istn_bookings',v); },
+  get history(){ return this._g('istn_history'); },
+  set history(v){ this._s('istn_history',v); },
+
+  addUser(u){ const a=this.users;a.push(u);this.users=a;return u; },
+  findUser(email){ return this.users.find(u=>u.email.toLowerCase()===email.toLowerCase()); },
+  getUser(id){ return this.users.find(u=>u.id===id); },
+
+  addShipment(s){ const a=this.shipments;a.push(s);this.shipments=a;return s; },
+  getShipment(id){ return this.shipments.find(s=>s.id===id); },
+  updateShipment(id,data){ let a=this.shipments;const i=a.findIndex(s=>s.id===id);if(i>=0){a[i]={...a[i],...data};this.shipments=a;}},
+  shipmentsByUser(uid){ return this.shipments.filter(s=>s.shipperId===uid); },
+
+  addTruck(t){ const a=this.trucks;a.push(t);this.trucks=a;return t; },
+  getTruck(id){ return this.trucks.find(t=>t.id===id); },
+  updateTruck(id,data){ let a=this.trucks;const i=a.findIndex(t=>t.id===id);if(i>=0){a[i]={...a[i],...data};this.trucks=a;}},
+  trucksByUser(uid){ return this.trucks.filter(t=>t.transporterId===uid); },
+
+  addBooking(b){ const a=this.bookings;a.push(b);this.bookings=a;return b; },
+  getBooking(id){ return this.bookings.find(b=>b.id===id); },
+  updateBooking(id,data){ let a=this.bookings;const i=a.findIndex(b=>b.id===id);if(i>=0){a[i]={...a[i],...data};this.bookings=a;}},
+  bookingsByShipment(sid){ return this.bookings.filter(b=>b.shipmentId===sid); },
+  bookingsByTruck(tid){ return this.bookings.filter(b=>b.truckId===tid); },
+
+  addHistory(h){ const a=this.history;a.push(h);this.history=a; },
+  historyByBooking(bid){ return this.history.filter(h=>h.bookingId===bid).sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp)); }
+};
+
+// ══════════════ AUTH MODULE ══════════════
+const Auth = {
+  get user(){ try{return JSON.parse(localStorage.getItem('istn_session'));}catch{return null;} },
+  set user(v){ if(v)localStorage.setItem('istn_session',JSON.stringify(v));else localStorage.removeItem('istn_session'); },
+  get loggedIn(){ return !!this.user; },
+  login(email,pw){
+    const u=DB.findUser(email);
+    if(!u) return {ok:false,msg:'No account found with this email.'};
+    if(u.passwordHash!==U.hash(pw)) return {ok:false,msg:'Incorrect password.'};
+    this.user=u;
+    return {ok:true,user:u};
+  },
+  signup(data){
+    if(DB.findUser(data.email)) return {ok:false,msg:'An account with this email already exists.'};
+    const u={id:U.id(),name:data.name,email:data.email,passwordHash:U.hash(data.password),role:data.role,phone:data.phone||'',company:data.company||'',createdAt:new Date().toISOString()};
+    DB.addUser(u);
+    this.user=u;
+    return {ok:true,user:u};
+  },
+  logout(){ this.user=null; }
+};
+
+// ══════════════ MATCHING ENGINE ══════════════
+const Match = {
+  trucksForShipment(shipment){
+    return DB.trucks.filter(t=>{
+      const routeOk = t.routeOrigin.toLowerCase()===shipment.origin.toLowerCase()
+                    && t.routeDestination.toLowerCase()===shipment.destination.toLowerCase();
+      const dateOk = U.daysBetween(t.availableDate,shipment.preferredDate)<=MATCH_DATE_WINDOW;
+      const capOk = parseFloat(t.capacity)>=parseFloat(shipment.weight);
+      const hasActiveBooking = DB.bookingsByTruck(t.id).some(b=>['confirmed','picked_up','in_transit'].includes(b.status));
+      return routeOk && dateOk && capOk && !hasActiveBooking;
+    });
+  },
+  shipmentsForTruck(truck){
+    return DB.shipments.filter(s=>{
+      const routeOk = s.origin.toLowerCase()===truck.routeOrigin.toLowerCase()
+                    && s.destination.toLowerCase()===truck.routeDestination.toLowerCase();
+      const dateOk = U.daysBetween(s.preferredDate,truck.availableDate)<=MATCH_DATE_WINDOW;
+      const capOk = parseFloat(truck.capacity)>=parseFloat(s.weight);
+      const hasActiveBooking = DB.bookingsByShipment(s.id).some(b=>['confirmed','picked_up','in_transit','delivered'].includes(b.status));
+      return routeOk && dateOk && capOk && !hasActiveBooking && s.status!=='delivered';
+    });
+  },
+  allMatchesForShipper(userId){
+    const shipments=DB.shipmentsByUser(userId).filter(s=>s.status!=='delivered');
+    const results=[];
+    shipments.forEach(s=>{
+      const trucks=this.trucksForShipment(s);
+      trucks.forEach(t=>results.push({shipment:s,truck:t}));
+    });
+    return results;
+  },
+  allMatchesForTransporter(userId){
+    const trucks=DB.trucksByUser(userId);
+    const results=[];
+    trucks.forEach(t=>{
+      const shipments=this.shipmentsForTruck(t);
+      shipments.forEach(s=>results.push({truck:t,shipment:s}));
+    });
+    return results;
+  }
+};
+
+// ══════════════ TOAST NOTIFICATIONS ══════════════
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className='toast toast-'+type;
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ══════════════ REUSABLE UI COMPONENTS ══════════════
+const C = {
+  statusPill(status){
+    const s=status||'requested';
+    const map={
+      requested:'bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim',
+      confirmed:'bg-tertiary-fixed text-on-tertiary-fixed border border-on-tertiary-fixed-variant',
+      picked_up:'bg-secondary-fixed text-on-secondary-fixed border border-secondary-fixed-dim',
+      in_transit:'bg-tertiary-fixed/20 text-on-tertiary-container border border-on-tertiary-container',
+      delivered:'bg-primary text-on-primary border border-primary',
+      cancelled:'bg-error-container text-on-error-container border border-error'
+    };
+    const pulse=s==='in_transit'?'<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-container animate-pulse mr-1 inline-block"></span>':'';
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-medium uppercase tracking-wider ${map[s]||map.requested}">${pulse}${STATUS_LABELS[s]||s}</span>`;
+  },
+  statCard(label,value,icon,trend,trendColor){
+    const trendHtml=trend?`<span class="text-label-sm font-mono ${trendColor||'text-on-tertiary-container'} flex items-center"><span class="icon text-[14px]">trending_up</span> ${U.escHtml(trend)}</span>`:'';
+    return `<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col justify-between min-h-[120px]">
+      <div class="flex justify-between items-start mb-sm">
+        <span class="font-mono text-label-sm text-on-surface-variant uppercase tracking-wider">${U.escHtml(label)}</span>
+        <span class="icon text-primary text-xl">${icon}</span>
+      </div>
+      <div class="flex items-baseline gap-sm">
+        <span class="text-display-lg text-on-surface font-bold">${value}</span>
+        ${trendHtml}
+      </div>
+    </div>`;
+  },
+  sidebar(role,activePage){
+    const user=Auth.user;
+    const isShipper=role==='shipper';
+    const prefix=isShipper?'#/shipper':'#/transporter';
+    const links=[
+      {id:'overview',icon:'dashboard',label:'Overview',hash:prefix},
+      {id:'shipments',icon:'local_shipping',label:'Shipments',hash:prefix+'/shipments'},
+      {id:'fleet',icon:'inventory',label:isShipper?'Carriers':'Fleet',hash:prefix+'/fleet'},
+      {id:'matches',icon:'swap_horiz',label:'Matches',hash:prefix+'/matches'},
+      {id:'analytics',icon:'analytics',label:'Analytics',hash:prefix+'/analytics'}
+    ];
+    const navItems=links.map(l=>{
+      const active=l.id===activePage;
+      return `<li><a href="${l.hash}" class="flex items-center gap-md px-md py-sm cursor-pointer rounded-lg transition-colors ${active?'bg-primary-container text-on-primary-container font-bold':'text-on-surface-variant hover:bg-surface-container-high hover:text-primary'}">
+        <span class="icon${active?'-filled':''}">${l.icon}</span>
+        <span class="font-mono text-label-md">${l.label}</span>
+      </a></li>`;
+    }).join('');
+    const postBtn=isShipper
+      ?`<button onclick="App.nav('#/shipper/post')" class="w-full bg-secondary-container text-on-secondary-container font-mono text-label-md py-sm px-md rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-sm border border-[#e57d00]"><span class="icon text-sm">add</span> Post Shipment</button>`
+      :`<button onclick="App.nav('#/transporter/post')" class="w-full bg-secondary-container text-on-secondary-container font-mono text-label-md py-sm px-md rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-sm border border-[#e57d00]"><span class="icon text-sm">add</span> Post Truck Route</button>`;
+    return `<nav class="hidden md:flex flex-col h-screen py-lg shrink-0 bg-surface-container-low fixed left-0 top-0 w-[240px] border-r border-outline-variant z-40">
+      <div class="px-md pb-lg border-b border-outline-variant mb-md flex items-center gap-md cursor-pointer" onclick="App.goToDashboard()">
+        <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center"><span class="icon-filled text-primary-fixed">local_shipping</span></div>
+        <div><div class="font-semibold text-primary text-sm leading-tight">ISTN Terminal</div><div class="text-body-sm text-on-surface-variant">Logistics Hub</div></div>
+      </div>
+      <div class="px-md mb-md">${postBtn}</div>
+      <ul class="flex flex-col gap-xs px-sm flex-grow">${navItems}</ul>
+      <div class="px-md mt-auto flex flex-col gap-sm">
+        <div class="flex items-center gap-sm px-sm py-sm border-t border-outline-variant pt-md">
+          <div class="w-9 h-9 rounded-full bg-surface-container-high overflow-hidden border border-outline-variant shrink-0">
+            <img alt="User avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvb4FKW1mIiw5sKcKckoo-KFYTtuh_4PtNu-MuOWShzdQd2GGncg6oDNBsY7nQRq6zy4mim7lSjYnWbhn7M-LPNckVQknk84kX7ec6Fz-B0D4dTGqS79x6MKx-txVqWp9CSOLvNITOh7AgWN857RZ9yHX7yHfEv6KotUH8FEf7oz4eNsw_zU1Ap8sG6C7LnQBwb7OXbTN0NWab0Yi8zo1IqTe2SqwjL2fmvQcwSN9NZM3__CfULWg5YA"/>
+          </div>
+          <div class="flex flex-col truncate"><span class="font-mono text-label-md font-bold text-on-surface truncate">${user?U.escHtml(user.name):'User'}</span><span class="font-mono text-label-sm text-on-surface-variant capitalize">${role}</span></div>
+        </div>
+        <button onclick="App.nav('#/help')" class="flex items-center gap-md px-sm py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg"><span class="icon text-[18px]">help</span><span class="font-mono text-label-sm">Support & FAQ</span></button>
+        <button onclick="App.logout()" class="flex items-center gap-md px-sm py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg"><span class="icon text-[18px]">logout</span><span class="font-mono text-label-sm">Sign Out</span></button>
+      </div>
+    </nav>`;
+  },
+  topbar(title,subtitle){
+    return `<header class="hidden md:flex justify-between items-center px-margin-desktop py-md border-b border-outline-variant bg-surface sticky top-0 z-30">
+      <div><h1 class="text-headline-lg text-on-surface font-bold">${U.escHtml(title)}</h1><p class="text-body-sm text-on-surface-variant">${U.escHtml(subtitle||'')}</p></div>
+      <div class="flex items-center gap-md">
+        <div class="relative"><span class="icon absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span><input class="pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded font-sans text-body-sm focus:border-primary w-[250px]" placeholder="Search routes, ID, city..." type="text"/></div>
+        <button onclick="toast('No new notifications')" class="p-2 text-on-surface-variant hover:bg-surface-container-low rounded transition-colors relative"><span class="icon">notifications</span><span class="absolute top-2 right-2 w-2 h-2 bg-secondary-container rounded-full"></span></button>
+        <button onclick="App.nav('#/help')" class="p-2 text-on-surface-variant hover:bg-surface-container-low rounded transition-colors"><span class="icon">settings</span></button>
+        <div class="w-8 h-8 rounded-full bg-surface-container-high overflow-hidden border border-outline-variant ml-xs">
+          <img alt="Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvb4FKW1mIiw5sKcKckoo-KFYTtuh_4PtNu-MuOWShzdQd2GGncg6oDNBsY7nQRq6zy4mim7lSjYnWbhn7M-LPNckVQknk84kX7ec6Fz-B0D4dTGqS79x6MKx-txVqWp9CSOLvNITOh7AgWN857RZ9yHX7yHfEv6KotUH8FEf7oz4eNsw_zU1Ap8sG6C7LnQBwb7OXbTN0NWab0Yi8zo1IqTe2SqwjL2fmvQcwSN9NZM3__CfULWg5YA"/>
+        </div>
+      </div>
+    </header>`;
+  },
+  footer(){
+    return `<footer class="bg-primary text-on-primary text-body-sm flex flex-col md:flex-row justify-between items-center px-margin-desktop py-lg w-full mt-auto border-t border-outline-variant">
+      <div class="flex items-center gap-md mb-md md:mb-0">
+        <span class="text-headline-lg font-black text-on-primary">ISTN</span>
+        <span class="text-on-primary-container opacity-80 border-l border-outline pl-md ml-md">© 2024 India Shared Transport Network. Industrial strength logistics.</span>
+      </div>
+      <div class="flex gap-lg font-mono text-label-sm">
+        <a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#/help">Network Stats</a>
+        <a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#/help">Safety Standards</a>
+        <a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#/help">Terms of Service</a>
+      </div>
+    </footer>`;
+  },
+  citySelect(name,selected){
+    const opts=CITIES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
+    return `<select name="${name}" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select City...</option>${opts}</select>`;
+  },
+  cargoSelect(selected){
+    const opts=CARGO_TYPES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
+    return `<select name="cargoType" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select Type...</option>${opts}</select>`;
+  },
+  stepper(currentStatus){
+    const steps=STATUS_FLOW;
+    const currentIdx=steps.indexOf(currentStatus);
+    const stepHtml=steps.map((s,i)=>{
+      const done=i<=currentIdx;
+      const isCurrent=i===currentIdx;
+      const dotClass=done?'bg-primary text-on-primary':'bg-surface-container-high text-on-surface-variant border border-outline-variant';
+      const labelClass=done?'text-primary font-semibold':'text-on-surface-variant';
+      const icon=done?(isCurrent?'radio_button_checked':'check_circle'):'radio_button_unchecked';
+      return `<div class="flex flex-col items-center flex-1 relative z-10">
+        <div class="w-7 h-7 rounded-full ${dotClass} flex items-center justify-center"><span class="icon text-[16px]">${icon}</span></div>
+        <span class="text-[10px] font-mono mt-1 ${labelClass} text-center">${STATUS_LABELS[s]}</span>
+      </div>`;
+    }).join('');
+    const progressPct=currentIdx>=0?((currentIdx/(steps.length-1))*100):0;
+    return `<div class="relative flex items-start justify-between mb-lg">
+      <div class="stepper-line"><div class="h-full stepper-line-done transition-all" style="width:${progressPct}%"></div></div>
+      ${stepHtml}
+    </div>`;
+  }
+};
+
+// ══════════════ PAGE RENDERERS ══════════════
+const Pages = {
+  // ─── LANDING PAGE ───
+  landing(){
+    return `<div class="flex flex-col min-h-screen">
+      <header class="bg-surface text-primary border-b border-outline-variant flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-50">
+        <div class="flex items-center gap-lg">
+          <span class="text-headline-md font-bold text-primary cursor-pointer" onclick="App.nav('#/')">ISTN</span>
+          <nav class="hidden md:flex gap-md ml-lg">
+            <a class="font-mono text-label-md text-on-surface-variant hover:text-primary transition-colors px-md py-sm rounded hover:bg-surface-container-low cursor-pointer" href="#/login">Dashboard</a>
+            <a class="font-mono text-label-md text-on-surface-variant hover:text-primary transition-colors px-md py-sm rounded hover:bg-surface-container-low cursor-pointer" href="#/login">Postings</a>
+            <a class="font-mono text-label-md text-on-surface-variant hover:text-primary transition-colors px-md py-sm rounded hover:bg-surface-container-low cursor-pointer" href="#/help">Network</a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button onclick="toast('Search enabled in dashboard')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+            <span class="icon text-[20px]">search</span>
+          </button>
+          <button onclick="toast('No new notifications')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+            <span class="icon text-[20px]">notifications</span>
+          </button>
+          <button onclick="App.nav('#/help')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+            <span class="icon text-[20px]">settings</span>
+          </button>
+          <div class="w-8 h-8 rounded bg-surface-container-high ml-sm overflow-hidden border border-outline-variant cursor-pointer" onclick="App.goToDashboard()">
+            <img alt="User profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvb4FKW1mIiw5sKcKckoo-KFYTtuh_4PtNu-MuOWShzdQd2GGncg6oDNBsY7nQRq6zy4mim7lSjYnWbhn7M-LPNckVQknk84kX7ec6Fz-B0D4dTGqS79x6MKx-txVqWp9CSOLvNITOh7AgWN857RZ9yHX7yHfEv6KotUH8FEf7oz4eNsw_zU1Ap8sG6C7LnQBwb7OXbTN0NWab0Yi8zo1IqTe2SqwjL2fmvQcwSN9NZM3__CfULWg5YA"/>
+          </div>
+        </div>
+      </header>
+      <main class="flex-grow flex flex-col w-full">
+        <!-- Hero Section -->
+        <section class="relative w-full min-h-[820px] flex items-center justify-center overflow-hidden border-b border-outline-variant bg-surface-container-lowest">
+          <div class="absolute inset-0 z-0">
+            <img class="w-full h-full object-cover opacity-25 mix-blend-multiply grayscale" alt="India logistics highway network" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJ4aWuVp8yrDU2R2C0fhhAvOJfu-GuhVjOJDJBonApCnqnxyRg89KGKqwcNsYUA3JUfU4T4MZe1uVteLURt9E-F81FGOp6wcT5kVgxz8EyJEiLhsj88Ti3SXpTeUn6aNlR_3NvK4ncq-_D-4KNAKgo4q-Ef_09DVu2Dc34K4ON7CYSJFLX9lZDPWlvRQhtNhNFeUEG0KPyozaFNLAZeGSRml1ZWtgYzYHkk12_xfYb0Pan0dnJMjUnZQ"/>
+          </div>
+          <div class="relative z-10 max-w-5xl mx-auto px-margin-mobile md:px-margin-desktop py-xl text-center flex flex-col items-center fade-in">
+            <div class="inline-flex items-center gap-xs px-sm py-xs bg-surface-container border border-outline-variant rounded mb-lg">
+              <span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+              <span class="font-mono text-label-sm text-on-surface uppercase tracking-wider">National Logistics Network</span>
+            </div>
+            <h1 class="text-display-lg text-primary mb-md max-w-4xl font-bold">Zero Empty Returns.<br/>Maximum Truck Efficiency.</h1>
+            <p class="text-body-lg text-on-surface-variant max-w-2xl mb-xl">Trucks return empty while businesses wait for cargo. We close that loop. India Shared Transport Network connects available capacity with pending shipments in real-time.</p>
+            <div class="flex flex-col sm:flex-row gap-md w-full sm:w-auto">
+              <a href="#/signup?role=shipper" class="bg-primary text-on-primary font-mono text-label-md px-xl py-md rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm shadow-[0_4px_8px_rgba(26,43,60,0.1)]">I have Cargo <span class="icon text-[18px]">inventory</span></a>
+              <a href="#/signup?role=transporter" class="bg-surface text-primary border border-primary font-mono text-label-md px-xl py-md rounded hover:bg-surface-container-low transition-colors flex items-center justify-center gap-sm">I have a Truck <span class="icon text-[18px]">local_shipping</span></a>
+            </div>
+          </div>
+        </section>
+        <!-- How It Works -->
+        <section class="py-xl px-margin-mobile md:px-margin-desktop bg-surface border-b border-outline-variant">
+          <div class="max-w-6xl mx-auto">
+            <h2 class="text-headline-lg text-primary mb-sm">How ISTN Works</h2>
+            <p class="text-body-md text-on-surface-variant mb-lg">Three steps to eliminate empty return trips.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg text-center"><span class="icon text-[48px] text-secondary-container mb-md block">post_add</span><h3 class="text-headline-md text-primary mb-sm">1. Post</h3><p class="text-body-md text-on-surface-variant">Shippers post cargo needs. Transporters post available truck routes and capacity.</p></div>
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg text-center"><span class="icon text-[48px] text-secondary-container mb-md block">swap_horiz</span><h3 class="text-headline-md text-primary mb-sm">2. Match</h3><p class="text-body-md text-on-surface-variant">Our engine matches shipments to trucks on the same route and date window automatically.</p></div>
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg text-center"><span class="icon text-[48px] text-secondary-container mb-md block">local_shipping</span><h3 class="text-headline-md text-primary mb-sm">3. Ship</h3><p class="text-body-md text-on-surface-variant">Book, track status from pickup to delivery, and fill every return trip. Zero empty miles.</p></div>
+            </div>
+          </div>
+        </section>
+        <!-- Features -->
+        <section class="py-xl px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
+          <div class="max-w-6xl mx-auto">
+            <h2 class="text-headline-lg text-primary mb-sm">Industrial Strength Features</h2>
+            <p class="text-body-md text-on-surface-variant mb-lg">Precision tools designed for high-volume logistics.</p>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+              <div class="md:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col sm:flex-row gap-lg overflow-hidden group">
+                <div class="flex-1 flex flex-col justify-center">
+                  <span class="icon text-[32px] text-secondary-container mb-md">route</span>
+                  <h3 class="text-headline-md text-primary mb-sm">Route-Based Matching</h3>
+                  <p class="text-body-md text-on-surface-variant">Our algorithmic engine cross-references millions of waypoints to identify perfect cargo matches along your intended return route, eliminating deadhead miles.</p>
+                </div>
+                <div class="flex-1 bg-surface-container rounded border border-outline-variant p-md relative overflow-hidden h-48 sm:h-auto min-h-[160px]">
+                  <img class="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-darken" alt="Routing network map" src="https://lh3.googleusercontent.com/aida-public/AB6AXuABwrJOV3Dm4hEt3h3Ok1mtINOaekpTPiM75x-kC32LA7jzvEmnhBDMEj13E1PNOwj-_sHGsp59PHblMp7fG6yj3j1wQJMicxqPkAVBTzxWR8Q-ENEMh29qfXJASu48A0eHhidG4_VIyoTCZQYwTbSI4PiXi8WAWVp3h7kgZTp0Op8HOPK0_m04KofavmoVtf_7ocvqGmtGVBINHI7hCb5i-CEjRmwIV2_UyPLPjYC1URN9a0_-7iuLeA"/>
+                </div>
+              </div>
+              <div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col justify-between">
+                <div><span class="icon text-[32px] text-primary mb-md block">radar</span><h3 class="text-headline-md text-primary mb-sm">Simple Status Tracking</h3><p class="text-body-md text-on-surface-variant">Real-time status updates provide full visibility from pickup to drop-off.</p></div>
+                <div class="mt-lg border-t border-outline-variant pt-md"><div class="flex items-center gap-sm"><span class="w-3 h-3 rounded-full bg-secondary-container animate-pulse"></span><span class="font-mono text-label-sm text-primary uppercase">Active Transit</span></div></div>
+              </div>
+              <div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg p-lg"><span class="icon text-[32px] text-primary mb-md block">shield</span><h3 class="text-headline-md text-primary mb-sm">Secure Booking</h3><p class="text-body-md text-on-surface-variant">Verified carrier credentials and transparent booking flow ensure operational safety.</p></div>
+              <div class="md:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                <span class="icon text-[32px] text-secondary-container">payments</span>
+                <h3 class="text-headline-md text-primary">Transparent Pricing</h3>
+                <p class="text-body-md text-on-surface-variant">Transporters quote prices upfront. Shippers compare and book the best match — no hidden fees, no bidding wars.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      ${C.footer()}
+    </div>`;
+  },
+
+  // ─── LOGIN PAGE ───
+  login(){
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const msg=params.get('msg')||'';
+    return `<div class="flex flex-col min-h-screen">
+      <header class="bg-surface border-b border-outline-variant flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-50">
+        <a href="#/" class="text-headline-md font-bold text-primary">ISTN</a>
+        <a href="#/signup" class="font-mono text-label-md text-primary hover:underline">Create Account</a>
+      </header>
+      <main class="flex-1 flex items-center justify-center px-margin-mobile py-xl bg-surface-container-low">
+        <div class="w-full max-w-md fade-in">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-xl">
+            <div class="text-center mb-lg">
+              <span class="icon text-[48px] text-primary mb-sm block">lock_open</span>
+              <h1 class="text-headline-lg text-primary">Sign In</h1>
+              <p class="text-body-sm text-on-surface-variant mt-xs">Access the logistics network.</p>
+            </div>
+            ${msg?`<div class="bg-tertiary-fixed/20 border border-on-tertiary-container text-on-tertiary-container rounded p-sm text-body-sm mb-md text-center">${U.escHtml(msg)}</div>`:''}
+            <div id="login-error" class="hidden bg-error-container text-on-error-container rounded p-sm text-body-sm mb-md text-center"></div>
+            <form onsubmit="return App.login(event)" class="flex flex-col gap-md">
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Email</label><input name="email" type="email" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="you@company.com"/></div>
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Password</label><input name="password" type="password" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="••••••••"/></div>
+              <button type="submit" class="w-full bg-primary text-on-primary font-mono text-label-md py-md rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm"><span class="icon text-[18px]">login</span> Sign In</button>
+            </form>
+            <p class="text-center text-body-sm text-on-surface-variant mt-lg">Don't have an account? <a href="#/signup" class="text-primary font-semibold hover:underline">Create one</a></p>
+          </div>
+          <div class="mt-lg bg-surface-container border border-outline-variant rounded-lg p-md">
+            <p class="font-mono text-label-sm text-on-surface-variant uppercase mb-sm">Demo Accounts</p>
+            <div class="grid grid-cols-1 gap-xs text-body-sm">
+              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Shipper:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='shipper@demo.com';document.querySelector('[name=password]').value='demo123';">shipper@demo.com / demo123</code></div>
+              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Transporter:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='transporter@demo.com';document.querySelector('[name=password]').value='demo123';">transporter@demo.com / demo123</code></div>
+              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Admin:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='admin@demo.com';document.querySelector('[name=password]').value='demo123';">admin@demo.com / demo123</code></div>
+            </div>
+          </div>
+        </div>
+      </main>
+      ${C.footer()}
+    </div>`;
+  },
+
+  // ─── SIGNUP PAGE ───
+  signup(){
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const preRole=params.get('role')||'';
+    return `<div class="flex flex-col min-h-screen">
+      <header class="bg-surface border-b border-outline-variant flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-50">
+        <a href="#/" class="text-headline-md font-bold text-primary">ISTN</a>
+        <a href="#/login" class="font-mono text-label-md text-primary hover:underline">Sign In</a>
+      </header>
+      <main class="flex-1 flex items-center justify-center px-margin-mobile py-xl bg-surface-container-low">
+        <div class="w-full max-w-md fade-in">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-xl">
+            <div class="text-center mb-lg">
+              <span class="icon text-[48px] text-primary mb-sm block">person_add</span>
+              <h1 class="text-headline-lg text-primary">Create Account</h1>
+              <p class="text-body-sm text-on-surface-variant mt-xs">Join the logistics network.</p>
+            </div>
+            <div id="signup-error" class="hidden bg-error-container text-on-error-container rounded p-sm text-body-sm mb-md text-center"></div>
+            <form onsubmit="return App.signup(event)" class="flex flex-col gap-md">
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Full Name</label><input name="name" type="text" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="Rajesh Sharma"/></div>
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Email</label><input name="email" type="email" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="you@company.com"/></div>
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Password</label><input name="password" type="password" required minlength="6" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="Min 6 characters"/></div>
+              <div><label class="font-mono text-label-md text-on-surface-variant uppercase block mb-xs">Phone</label><input name="phone" type="tel" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="+91 98765 43210"/></div>
+              <div>
+                <label class="font-mono text-label-md text-on-surface-variant uppercase block mb-sm">I am a…</label>
+                <div class="grid grid-cols-2 gap-md">
+                  <label class="flex flex-col items-center gap-sm p-md border rounded-lg cursor-pointer transition-colors ${preRole==='shipper'?'border-primary bg-primary-fixed':'border-outline-variant hover:border-primary hover:bg-surface-container-low'}">
+                    <input type="radio" name="role" value="shipper" required ${preRole==='shipper'?'checked':''} class="sr-only" onchange="this.closest('form').querySelectorAll('label[class*=flex-col]').forEach(l=>{l.className=l.className.replace(/border-primary bg-primary-fixed/g,'border-outline-variant').replace(/hover:border-primary hover:bg-surface-container-low/g,'');});this.closest('label').classList.add('border-primary','bg-primary-fixed')"/>
+                    <span class="icon text-[32px] text-primary">inventory</span>
+                    <span class="font-mono text-label-md text-primary font-bold">Shipper</span>
+                    <span class="text-[11px] text-on-surface-variant text-center">I have cargo to send</span>
+                  </label>
+                  <label class="flex flex-col items-center gap-sm p-md border rounded-lg cursor-pointer transition-colors ${preRole==='transporter'?'border-primary bg-primary-fixed':'border-outline-variant hover:border-primary hover:bg-surface-container-low'}">
+                    <input type="radio" name="role" value="transporter" required ${preRole==='transporter'?'checked':''} class="sr-only" onchange="this.closest('form').querySelectorAll('label[class*=flex-col]').forEach(l=>{l.className=l.className.replace(/border-primary bg-primary-fixed/g,'border-outline-variant').replace(/hover:border-primary hover:bg-surface-container-low/g,'');});this.closest('label').classList.add('border-primary','bg-primary-fixed')"/>
+                    <span class="icon text-[32px] text-primary">local_shipping</span>
+                    <span class="font-mono text-label-md text-primary font-bold">Transporter</span>
+                    <span class="text-[11px] text-on-surface-variant text-center">I have trucks available</span>
+                  </label>
+                </div>
+              </div>
+              <button type="submit" class="w-full bg-primary text-on-primary font-mono text-label-md py-md rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm mt-sm"><span class="icon text-[18px]">check_circle</span> Create Account</button>
+            </form>
+            <p class="text-center text-body-sm text-on-surface-variant mt-lg">Already have an account? <a href="#/login" class="text-primary font-semibold hover:underline">Sign in</a></p>
+          </div>
+        </div>
+      </main>
+      ${C.footer()}
+    </div>`;
+  },
+
+  // ─── SHIPPER DASHBOARD ───
+  shipperDash(){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const myShipments=DB.shipmentsByUser(user.id);
+    const myBookings=DB.bookings.filter(b=>{const s=DB.getShipment(b.shipmentId);return s&&s.shipperId===user.id;});
+    const activeShipments=myShipments.filter(s=>s.status!=='delivered');
+    const deliveredCount=myBookings.filter(b=>b.status==='delivered').length;
+    const pendingBookings=myBookings.filter(b=>b.status==='requested').length;
+    const matches=Match.allMatchesForShipper(user.id);
+
+    // Stats
+    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-4 gap-md">
+      ${C.statCard('Active Shipments',activeShipments.length,'local_shipping',activeShipments.length>0?'+'+activeShipments.length+' active':'')}
+      ${C.statCard('Pending Bookings',pendingBookings,'swap_horiz',pendingBookings>0?'Require action':'','text-secondary')}
+      ${C.statCard('Delivered',deliveredCount,'check_circle',deliveredCount>0?deliveredCount+' total':'')}
+      <div class="bg-primary-container border border-primary-container rounded-lg p-md flex flex-col justify-center items-center text-center">
+        <span class="icon text-primary-fixed mb-sm text-[32px]">add_box</span>
+        <h3 class="text-headline-md text-on-primary font-bold mb-xs">New Shipment</h3>
+        <p class="text-body-sm text-on-primary-container mb-md">Initiate a new transport request.</p>
+        <button onclick="App.nav('#/shipper/post')" class="bg-secondary-container text-on-secondary-container font-mono text-label-md py-sm px-lg rounded hover:opacity-90 transition-opacity w-full border border-[#e57d00]">Post Shipment</button>
+      </div>
+    </div>`;
+
+    // Active Shipments Table
+    const shipmentRows=myShipments.slice().reverse().map(s=>{
+      const booking=DB.bookingsByShipment(s.id).find(b=>b.status!=='cancelled');
+      const status=booking?booking.status:(s.status||'pending');
+      return `<tr class="border-b border-outline-variant hover:bg-[#F1F5F9] transition-colors cursor-pointer" onclick="App.viewShipment('${s.id}')">
+        <td class="p-3 text-on-surface-variant font-mono text-label-md">#${s.id.slice(-6).toUpperCase()}</td>
+        <td class="p-3"><div class="flex items-center gap-sm"><span class="font-semibold text-on-surface">${U.cityCode(s.origin)}</span><span class="icon text-outline text-[16px]">arrow_right_alt</span><span class="font-semibold text-on-surface">${U.cityCode(s.destination)}</span></div></td>
+        <td class="p-3 text-on-surface-variant">${s.weight}t</td>
+        <td class="p-3 text-on-surface-variant">${U.shortDate(s.preferredDate)}</td>
+        <td class="p-3">${C.statusPill(status)}</td>
+      </tr>`;
+    }).join('');
+
+    const tableHtml=`<div class="bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+      <div class="px-md py-sm border-b border-outline-variant bg-[#F8FAFC] flex justify-between items-center">
+        <h2 class="text-headline-md text-on-surface font-bold">My Shipments</h2>
+        <button onclick="App.nav('#/shipper/post')" class="font-mono text-label-sm text-primary hover:underline flex items-center gap-xs">+ New <span class="icon text-[14px]">arrow_forward</span></button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="border-b border-outline-variant bg-surface-container-lowest">
+            <th class="p-3 font-mono text-label-sm text-on-surface-variant font-medium">ID</th>
+            <th class="p-3 font-mono text-label-sm text-on-surface-variant font-medium">ROUTE</th>
+            <th class="p-3 font-mono text-label-sm text-on-surface-variant font-medium">WEIGHT</th>
+            <th class="p-3 font-mono text-label-sm text-on-surface-variant font-medium">DATE</th>
+            <th class="p-3 font-mono text-label-sm text-on-surface-variant font-medium">STATUS</th>
+          </tr></thead>
+          <tbody class="text-body-sm">${shipmentRows||'<tr><td colspan="5" class="p-lg text-center text-on-surface-variant">No shipments posted yet. <a href="#/shipper/post" class="text-primary font-semibold hover:underline">Post your first shipment</a></td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+    // Matched Trucks
+    const matchCards=matches.slice(0,5).map(m=>{
+      const t=m.truck;const s=m.shipment;
+      const dist=getDistance(t.routeOrigin,t.routeDestination);
+      const estPrice=Math.round(dist*parseFloat(s.weight)*3.5);
+      return `<div class="border border-outline-variant rounded p-sm hover:border-primary transition-colors bg-surface">
+        <div class="flex justify-between items-start mb-xs">
+          <div class="font-mono text-label-md font-bold text-on-surface">${U.escHtml(t.truckNumber)}</div>
+          <span class="text-on-tertiary-container font-mono text-label-sm font-bold">Match</span>
+        </div>
+        <div class="flex items-center gap-xs text-on-surface-variant text-body-sm mb-xs"><span class="icon text-[16px]">route</span>${U.cityCode(t.routeOrigin)} <span class="icon text-[14px]">arrow_forward</span> ${U.cityCode(t.routeDestination)}</div>
+        <div class="text-on-surface-variant font-mono text-label-sm mb-xs">For: #${s.id.slice(-6).toUpperCase()} · ${s.weight}t ${U.escHtml(s.cargoType)}</div>
+        <div class="flex justify-between items-center mt-sm">
+          <div class="text-on-surface-variant font-mono text-label-sm">Cap: ${t.capacity}t · ${U.shortDate(t.availableDate)}</div>
+          <button onclick="App.requestBooking('${s.id}','${t.id}')" class="font-mono text-label-sm text-primary border border-primary px-2 py-1 rounded hover:bg-primary-fixed transition-colors font-bold">Book ₹${estPrice.toLocaleString('en-IN')}</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // If no direct matches, show available empty return capacity on network
+    const availableTrucks=DB.trucks.slice(0,4).map(t=>{
+      return `<div class="border border-outline-variant rounded p-sm bg-surface flex flex-col gap-xs">
+        <div class="flex justify-between items-center"><span class="font-mono text-label-md font-bold">${U.escHtml(t.truckNumber)}</span><span class="text-on-tertiary-container font-mono text-label-sm">Available</span></div>
+        <div class="flex items-center gap-xs text-body-sm text-on-surface-variant"><span class="icon text-[16px]">route</span>${U.cityCode(t.routeOrigin)} → ${U.cityCode(t.routeDestination)} (${t.capacity}t)</div>
+        <button onclick="App.nav('#/shipper/post?origin=${encodeURIComponent(t.routeOrigin)}&dest=${encodeURIComponent(t.routeDestination)}')" class="mt-xs text-xs font-mono text-primary font-bold hover:underline text-left">+ Post cargo on this route</button>
+      </div>`;
+    }).join('');
+
+    const matchSidebar=`<div class="bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
+      <div class="px-md py-sm border-b border-outline-variant bg-[#F8FAFC] flex justify-between items-center">
+        <h2 class="text-headline-md text-on-surface font-bold">${matches.length>0?'Matched Trucks':'Available Carriers'}</h2>
+        <span class="icon text-outline-variant">info</span>
+      </div>
+      <div class="p-md flex flex-col gap-md overflow-y-auto max-h-[500px]">
+        ${matches.length>0?matchCards:availableTrucks}
+      </div>
+    </div>`;
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar('shipper','overview')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Shipper Dashboard','Real-time logistics overview.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 flex flex-col gap-lg bg-surface fade-in">
+          ${statsHtml}
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+            <div class="lg:col-span-2">${tableHtml}</div>
+            <div>${matchSidebar}</div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── TRANSPORTER DASHBOARD ───
+  transporterDash(){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const myTrucks=DB.trucksByUser(user.id);
+    const myBookings=DB.bookings.filter(b=>{const t=DB.getTruck(b.truckId);return t&&t.transporterId===user.id;});
+    const activeBookings=myBookings.filter(b=>['confirmed','picked_up','in_transit'].includes(b.status));
+    const pendingRequests=myBookings.filter(b=>b.status==='requested');
+    const deliveredCount=myBookings.filter(b=>b.status==='delivered').length;
+    const matches=Match.allMatchesForTransporter(user.id);
+    const totalRevenue=myBookings.filter(b=>b.status==='delivered').reduce((s,b)=>s+(parseFloat(b.price)||0),0);
+
+    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+      ${C.statCard('Available Trucks',myTrucks.length,'local_shipping',myTrucks.length>0?myTrucks.length+' registered':'Click + to add')}
+      ${C.statCard('Active Bookings',activeBookings.length,'receipt_long','Across network')}
+      ${C.statCard('Revenue (₹)',totalRevenue>0?'₹'+Math.round(totalRevenue/1000)+'K':'₹0','payments',deliveredCount>0?deliveredCount+' delivered':'')}
+    </div>`;
+
+    // Onboarding guide if 0 trucks
+    const onboardingBanner=myTrucks.length===0?`<div class="bg-primary text-on-primary rounded-lg p-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-md">
+      <div class="flex-1">
+        <div class="inline-flex items-center gap-xs px-sm py-0.5 bg-primary-container border border-primary-fixed-dim rounded mb-xs">
+          <span class="icon text-sm text-secondary-container">stars</span>
+          <span class="font-mono text-[11px] text-primary-fixed uppercase tracking-wider">Get Started</span>
+        </div>
+        <h3 class="text-headline-md font-bold mb-xs">Start matching your return legs</h3>
+        <p class="text-body-sm text-on-primary-container">Post your empty truck routes to automatically match with cargo waiting across Indian freight corridors.</p>
+      </div>
+      <button onclick="App.nav('#/transporter/post')" class="bg-secondary-container text-on-secondary-container font-mono text-label-md px-lg py-md rounded hover:opacity-90 transition-opacity border border-[#e57d00] whitespace-nowrap flex items-center gap-sm shadow-md">
+        <span class="icon text-sm">add</span> Register Return Truck
+      </button>
+    </div>`:'';
+
+    // Pending requests
+    const pendingHtml=pendingRequests.map(b=>{
+      const s=DB.getShipment(b.shipmentId);const t=DB.getTruck(b.truckId);const shipper=s?DB.getUser(s.shipperId):null;
+      if(!s||!t)return '';
+      return `<div class="bg-surface-container-lowest border border-secondary-container rounded-lg p-md flex flex-col md:flex-row justify-between items-start md:items-center gap-md">
+        <div class="flex-1 flex flex-col gap-xs">
+          <div class="flex items-center gap-sm">${C.statusPill('requested')}<span class="font-mono text-label-md font-bold text-on-surface">#${b.id.slice(-6).toUpperCase()}</span></div>
+          <div class="flex items-center gap-sm text-on-surface-variant text-body-sm mt-sm"><span class="font-bold text-primary">${U.escHtml(s.origin)}</span><span class="icon text-sm">arrow_forward</span><span class="font-bold text-primary">${U.escHtml(s.destination)}</span></div>
+          <p class="text-body-sm text-on-surface-variant">${s.weight}t ${U.escHtml(s.cargoType)} · ${U.shortDate(s.preferredDate)} · Truck: ${U.escHtml(t.truckNumber)}</p>
+          ${shipper?`<p class="text-body-sm text-on-surface-variant">From: ${U.escHtml(shipper.name)}</p>`:''}
+        </div>
+        <div class="flex gap-sm w-full md:w-auto">
+          <button onclick="App.rejectBooking('${b.id}')" class="flex-1 md:flex-none border border-error text-error hover:bg-error-container font-mono text-label-md px-md py-sm rounded transition-colors text-center">Reject</button>
+          <button onclick="App.acceptBooking('${b.id}')" class="flex-1 md:flex-none bg-primary text-on-primary hover:bg-primary-container font-mono text-label-md px-md py-sm rounded transition-colors text-center font-bold">Accept</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Active shipments
+    const activeHtml=activeBookings.map(b=>{
+      const s=DB.getShipment(b.shipmentId);const t=DB.getTruck(b.truckId);
+      if(!s||!t) return '';
+      const nextStatus=STATUS_FLOW[STATUS_FLOW.indexOf(b.status)+1];
+      const nextLabel=nextStatus?STATUS_LABELS[nextStatus]:'';
+      return `<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col md:flex-row justify-between items-start md:items-center gap-md hover:bg-surface-container-low transition-colors">
+        <div class="flex-1 flex flex-col gap-xs">
+          <div class="flex items-center gap-sm">${C.statusPill(b.status)}<span class="font-mono text-label-md font-bold text-on-surface">#${b.id.slice(-6).toUpperCase()}</span></div>
+          <div class="flex items-center gap-sm text-on-surface-variant text-body-sm mt-sm"><span class="font-bold text-primary">${U.escHtml(s.origin)}</span><span class="icon text-sm">arrow_forward</span><span class="font-bold text-primary">${U.escHtml(s.destination)}</span></div>
+          <p class="text-body-sm text-on-surface-variant">${s.weight}t · ${U.escHtml(t.truckNumber)} · ${U.shortDate(s.preferredDate)}</p>
+        </div>
+        <div class="flex gap-sm w-full md:w-auto">
+          <button onclick="App.nav('#/booking/${b.id}')" class="border border-outline-variant hover:border-primary text-primary font-mono text-label-md px-md py-sm rounded transition-colors">View Detail</button>
+          ${nextStatus?`<button onclick="App.updateStatus('${b.id}','${nextStatus}')" class="bg-primary text-on-primary hover:bg-primary-container font-mono text-label-md px-md py-sm rounded transition-colors text-center whitespace-nowrap font-bold">${nextLabel==='Delivered'?'Mark Delivered':'→ '+nextLabel}</button>`:''}
+        </div>
+      </div>`;
+    }).join('');
+
+    // Recommended cargo or available opportunities across India
+    let cargoCards='';
+    if(matches.length>0){
+      cargoCards=matches.slice(0,4).map(m=>{
+        const s=m.shipment;const t=m.truck;
+        const dist=getDistance(s.origin,s.destination);
+        const estPrice=Math.round(dist*parseFloat(s.weight)*3.5);
+        return `<div class="bg-surface-container-highest p-md rounded-lg border border-outline-variant flex flex-col gap-sm relative overflow-hidden">
+          <div class="flex justify-between items-start"><div class="flex items-center gap-xs text-body-sm font-bold text-on-surface">${U.escHtml(s.origin)} <span class="icon text-sm">east</span> ${U.escHtml(s.destination)}</div><span class="font-mono text-label-sm text-on-surface-variant">${U.shortDate(s.preferredDate)}</span></div>
+          <div class="flex gap-md text-body-sm text-on-surface-variant"><div class="flex items-center gap-xs"><span class="icon text-sm">weight</span> ${s.weight}t</div><div class="flex items-center gap-xs"><span class="icon text-sm">category</span> ${U.escHtml(s.cargoType)}</div></div>
+          <div class="flex justify-between items-center mt-sm"><span class="text-headline-md font-bold text-primary">₹${estPrice.toLocaleString('en-IN')}</span>
+          <button onclick="App.requestBookingAsTransporter('${s.id}','${t.id}',${estPrice})" class="bg-primary text-on-primary hover:bg-primary-container font-mono text-label-sm px-md py-sm rounded font-bold flex items-center gap-xs transition-colors">Request Cargo</button></div>
+        </div>`;
+      }).join('');
+    } else {
+      // Show open cargo requests on the network
+      const openShipments=DB.shipments.filter(s=>s.status==='pending'||s.status==='requested').slice(0,4);
+      cargoCards=openShipments.map(s=>{
+        const dist=getDistance(s.origin,s.destination);
+        const estPrice=Math.round(dist*parseFloat(s.weight)*3.5);
+        return `<div class="bg-surface-container-lowest p-md rounded-lg border border-outline-variant hover:border-primary transition-colors flex flex-col gap-sm">
+          <div class="flex justify-between items-start"><div class="flex items-center gap-xs text-body-sm font-bold text-primary">${U.escHtml(s.origin)} <span class="icon text-sm">east</span> ${U.escHtml(s.destination)}</div><span class="font-mono text-label-sm text-on-surface-variant">${U.shortDate(s.preferredDate)}</span></div>
+          <div class="text-body-sm text-on-surface-variant">${s.weight}t ${U.escHtml(s.cargoType)}</div>
+          <div class="flex justify-between items-center mt-xs">
+            <span class="font-mono text-body-md font-bold text-primary">₹${estPrice.toLocaleString('en-IN')}</span>
+            <button onclick="App.nav('#/transporter/post?origin=${encodeURIComponent(s.origin)}&dest=${encodeURIComponent(s.destination)}&capacity=${s.weight}')" class="text-primary hover:underline font-mono text-label-sm font-bold flex items-center gap-xs">Post Truck for this →</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar('transporter','overview')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        <header class="hidden md:flex justify-between items-center px-margin-desktop py-md border-b border-outline-variant bg-surface sticky top-0 z-30">
+          <div><h1 class="text-headline-lg text-on-surface font-bold">Transporter Dashboard</h1><p class="text-body-sm text-on-surface-variant">Real-time network operational status.</p></div>
+          <button onclick="App.nav('#/transporter/post')" class="bg-primary hover:bg-primary-container text-on-primary font-mono text-label-md px-lg py-md rounded transition-colors flex items-center gap-sm"><span class="icon">post_add</span> Post Truck Availability</button>
+        </header>
+        <div class="flex-1 p-margin-mobile md:p-margin-desktop bg-surface flex flex-col gap-lg fade-in">
+          ${onboardingBanner}
+          ${statsHtml}
+          ${pendingRequests.length>0?`<div><h3 class="text-headline-md text-secondary mb-md flex items-center gap-sm font-bold"><span class="icon text-secondary-container">priority_high</span> Pending Requests (${pendingRequests.length})</h3><div class="flex flex-col gap-sm">${pendingHtml}</div></div>`:''}
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+            <div class="lg:col-span-2 flex flex-col gap-md">
+              <h3 class="text-headline-md text-primary border-b border-outline-variant pb-xs font-bold">Active Shipments</h3>
+              <div class="flex flex-col gap-sm">${activeHtml||'<p class="text-body-sm text-on-surface-variant py-lg text-center bg-surface-container-lowest rounded-lg border border-outline-variant">No active shipments in transit. Accept a booking request or post truck availability to get started.</p>'}</div>
+            </div>
+            <div class="flex flex-col gap-md">
+              <h3 class="text-headline-md text-primary border-b border-outline-variant pb-xs font-bold">${matches.length>0?'Recommended Cargo':'Open Cargo on Network'}</h3>
+              <p class="text-body-sm text-on-surface-variant">${matches.length>0?'Matches along your truck return routes.':'Available loads looking for trucks across India.'}</p>
+              <div class="flex flex-col gap-sm">${cargoCards||'<p class="text-body-sm text-on-surface-variant py-lg text-center opacity-50">No open cargo right now.</p>'}</div>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── FLEET MANAGEMENT PAGE ───
+  fleetView(role){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const isTransporter=role==='transporter';
+    const trucks=isTransporter?DB.trucksByUser(user.id):DB.trucks;
+
+    const truckRows=trucks.map(t=>{
+      const activeBooking=DB.bookingsByTruck(t.id).find(b=>['confirmed','picked_up','in_transit'].includes(b.status));
+      const transporter=DB.getUser(t.transporterId);
+      return `<tr class="border-b border-outline-variant hover:bg-[#F1F5F9] transition-colors">
+        <td class="p-3 font-mono font-bold text-primary text-body-sm">${U.escHtml(t.truckNumber)}</td>
+        <td class="p-3 font-mono">${t.capacity} Tons</td>
+        <td class="p-3"><div class="flex items-center gap-sm font-semibold">${U.escHtml(t.routeOrigin)} <span class="icon text-sm">arrow_forward</span> ${U.escHtml(t.routeDestination)}</div></td>
+        <td class="p-3 text-on-surface-variant">${U.fmtDate(t.availableDate)}</td>
+        ${!isTransporter?`<td class="p-3 text-body-sm">${transporter?U.escHtml(transporter.name):'—'}</td>`:''}
+        <td class="p-3">${activeBooking?C.statusPill(activeBooking.status):'<span class="font-mono text-xs text-on-tertiary-container bg-tertiary-fixed/30 px-2 py-0.5 rounded border border-on-tertiary-container font-bold">AVAILABLE</span>'}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(role,'fleet')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        <header class="hidden md:flex justify-between items-center px-margin-desktop py-md border-b border-outline-variant bg-surface sticky top-0 z-30">
+          <div><h1 class="text-headline-lg text-on-surface font-bold">${isTransporter?'Fleet Management':'Carrier Directory'}</h1><p class="text-body-sm text-on-surface-variant">${isTransporter?'Manage your registered trucks and return routes.':'All active carriers and empty-return trucks across India.'}</p></div>
+          ${isTransporter?`<button onclick="App.nav('#/transporter/post')" class="bg-primary hover:bg-primary-container text-on-primary font-mono text-label-md px-lg py-md rounded transition-colors flex items-center gap-sm"><span class="icon">add</span> Add Truck Route</button>`:''}
+        </header>
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <div class="px-md py-sm border-b border-outline-variant bg-[#F8FAFC] flex justify-between items-center">
+              <h2 class="text-headline-md text-on-surface font-bold">${isTransporter?'My Registered Trucks':'Network Trucks ('+trucks.length+')'}</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-outline-variant bg-surface-container-lowest">
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">TRUCK VEHICLE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">CAPACITY</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">ROUTE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">AVAILABILITY</th>
+                  ${!isTransporter?'<th class="p-3 font-mono text-label-sm text-on-surface-variant">CARRIER</th>':''}
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">STATUS</th>
+                </tr></thead>
+                <tbody class="text-body-sm">${truckRows||`<tr><td colspan="${isTransporter?5:6}" class="p-lg text-center text-on-surface-variant">No trucks registered yet. <a href="#/transporter/post" class="text-primary font-bold hover:underline">+ Register your first truck</a></td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── SHIPMENTS DIRECTORY PAGE ───
+  shipmentsView(role){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const isShipper=role==='shipper';
+    const shipments=isShipper?DB.shipmentsByUser(user.id):DB.shipments;
+
+    const shipmentRows=shipments.slice().reverse().map(s=>{
+      const booking=DB.bookingsByShipment(s.id).find(b=>b.status!=='cancelled');
+      const status=booking?booking.status:(s.status||'pending');
+      const dist=getDistance(s.origin,s.destination);
+      return `<tr class="border-b border-outline-variant hover:bg-[#F1F5F9] transition-colors cursor-pointer" onclick="App.viewShipment('${s.id}')">
+        <td class="p-3 font-mono text-label-md font-bold text-primary">#${s.id.slice(-6).toUpperCase()}</td>
+        <td class="p-3"><div class="flex items-center gap-sm font-semibold">${U.escHtml(s.origin)} <span class="icon text-sm">arrow_forward</span> ${U.escHtml(s.destination)}</div></td>
+        <td class="p-3 font-mono">${s.weight} Tons</td>
+        <td class="p-3 text-on-surface-variant">${U.escHtml(s.cargoType)}</td>
+        <td class="p-3 text-on-surface-variant">${U.fmtDate(s.preferredDate)}</td>
+        <td class="p-3 font-mono text-on-surface-variant">${dist} km</td>
+        <td class="p-3">${C.statusPill(status)}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(role,'shipments')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        <header class="hidden md:flex justify-between items-center px-margin-desktop py-md border-b border-outline-variant bg-surface sticky top-0 z-30">
+          <div><h1 class="text-headline-lg text-on-surface font-bold">Shipments Directory</h1><p class="text-body-sm text-on-surface-variant">Live tracking and cargo status across India.</p></div>
+          ${isShipper?`<button onclick="App.nav('#/shipper/post')" class="bg-primary hover:bg-primary-container text-on-primary font-mono text-label-md px-lg py-md rounded transition-colors flex items-center gap-sm"><span class="icon">add</span> Post Shipment</button>`:''}
+        </header>
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <div class="px-md py-sm border-b border-outline-variant bg-[#F8FAFC] flex justify-between items-center">
+              <h2 class="text-headline-md text-on-surface font-bold">${isShipper?'My Cargo Shipments':'Network Cargo Load Board ('+shipments.length+')'}</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-outline-variant bg-surface-container-lowest">
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">ID</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">ROUTE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">WEIGHT</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">COMMODITY</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">DATE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">DISTANCE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">STATUS</th>
+                </tr></thead>
+                <tbody class="text-body-sm">${shipmentRows||'<tr><td colspan="7" class="p-lg text-center text-on-surface-variant">No shipments found.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── MATCHING BOARD PAGE ───
+  matchesView(role){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const isShipper=role==='shipper';
+    const matches=isShipper?Match.allMatchesForShipper(user.id):Match.allMatchesForTransporter(user.id);
+
+    const matchCards=matches.map(m=>{
+      const s=isShipper?m.shipment:m.shipment;
+      const t=isShipper?m.truck:m.truck;
+      const dist=getDistance(s.origin,s.destination);
+      const estPrice=Math.round(dist*parseFloat(s.weight)*3.5);
+      return `<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col justify-between hover:border-primary transition-all shadow-sm">
+        <div>
+          <div class="flex justify-between items-start mb-sm">
+            <span class="inline-flex items-center gap-xs px-2 py-0.5 rounded font-mono text-xs bg-tertiary-fixed text-on-tertiary-fixed font-bold">100% ROUTE MATCH</span>
+            <span class="font-mono text-sm font-bold text-primary">₹${estPrice.toLocaleString('en-IN')}</span>
+          </div>
+          <div class="flex items-center gap-sm text-headline-md font-bold text-primary mb-xs">
+            <span>${U.escHtml(s.origin)}</span>
+            <span class="icon text-secondary-container">arrow_forward</span>
+            <span>${U.escHtml(s.destination)}</span>
+          </div>
+          <div class="text-body-sm text-on-surface-variant mb-md">${dist} km road corridor</div>
+          <div class="grid grid-cols-2 gap-sm border-t border-outline-variant pt-sm text-body-sm mb-md">
+            <div><span class="text-on-surface-variant text-xs block font-mono">CARGO</span><span class="font-semibold">${s.weight}t (${U.escHtml(s.cargoType)})</span></div>
+            <div><span class="text-on-surface-variant text-xs block font-mono">TRUCK</span><span class="font-semibold">${U.escHtml(t.truckNumber)}</span></div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-sm border-t border-outline-variant pt-md">
+          ${isShipper
+            ?`<button onclick="App.requestBooking('${s.id}','${t.id}')" class="bg-primary text-on-primary font-mono text-label-md px-lg py-sm rounded hover:bg-primary-container transition-colors font-bold w-full">Request Booking</button>`
+            :`<button onclick="App.requestBookingAsTransporter('${s.id}','${t.id}',${estPrice})" class="bg-primary text-on-primary font-mono text-label-md px-lg py-sm rounded hover:bg-primary-container transition-colors font-bold w-full">Request This Cargo</button>`}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(role,'matches')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        <header class="hidden md:flex justify-between items-center px-margin-desktop py-md border-b border-outline-variant bg-surface sticky top-0 z-30">
+          <div><h1 class="text-headline-lg text-on-surface font-bold">Matching Radar</h1><p class="text-body-sm text-on-surface-variant">Real-time route, capacity, and date window matching algorithm.</p></div>
+        </header>
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+            ${matchCards||`<div class="col-span-full bg-surface-container-lowest border border-outline-variant rounded-lg p-xl text-center flex flex-col items-center">
+              <span class="icon text-[48px] text-secondary-container mb-sm">radar</span>
+              <h3 class="text-headline-md font-bold text-primary mb-xs">No Direct Matches Right Now</h3>
+              <p class="text-body-md text-on-surface-variant max-w-md mb-lg">Post your cargo or return truck routes to let the matching engine find reciprocal pairings automatically.</p>
+              ${isShipper?`<button onclick="App.nav('#/shipper/post')" class="bg-primary text-on-primary font-mono text-label-md px-lg py-sm rounded font-bold">+ Post Shipment</button>`:`<button onclick="App.nav('#/transporter/post')" class="bg-primary text-on-primary font-mono text-label-md px-lg py-sm rounded font-bold">+ Register Truck</button>`}
+            </div>`}
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── ANALYTICS & SUSTAINABILITY PAGE ───
+  analyticsView(role){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(role,'analytics')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Network Analytics','Operational efficiency & ESG sustainability scorecard.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-md">
+            ${C.statCard('Deadhead Km Saved','4,820 km','route','+18% efficiency')}
+            ${C.statCard('CO₂ Avoided','5,780 kg','eco','Zero deadhead')}
+            ${C.statCard('Capacity Fill Rate','86.4%','pie_chart','+12.5% this mo')}
+            ${C.statCard('Cost Reduction','32.5%','savings','vs spot freight')}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+              <h3 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm"><span class="icon text-secondary-container">bar_chart</span> Top Corridors Optimization</h3>
+              <div class="flex flex-col gap-md">
+                <div><div class="flex justify-between text-body-sm font-semibold mb-xs"><span>Mumbai ↔ Delhi</span><span>94% Return Fill</span></div><div class="w-full bg-surface-container h-2 rounded"><div class="bg-primary h-full rounded" style="width:94%"></div></div></div>
+                <div><div class="flex justify-between text-body-sm font-semibold mb-xs"><span>Bengaluru ↔ Hyderabad</span><span>88% Return Fill</span></div><div class="w-full bg-surface-container h-2 rounded"><div class="bg-primary h-full rounded" style="width:88%"></div></div></div>
+                <div><div class="flex justify-between text-body-sm font-semibold mb-xs"><span>Chennai ↔ Pune</span><span>82% Return Fill</span></div><div class="w-full bg-surface-container h-2 rounded"><div class="bg-primary h-full rounded" style="width:82%"></div></div></div>
+              </div>
+            </div>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col justify-between">
+              <div>
+                <h3 class="text-headline-md text-primary font-bold mb-sm flex items-center gap-sm"><span class="icon text-tertiary-fixed-dim">verified</span> Shared Transport Impact</h3>
+                <p class="text-body-sm text-on-surface-variant mb-md">By pairing return legs with freight demand, empty runs are converted into revenue-generating, low-carbon journeys.</p>
+              </div>
+              <div class="bg-surface-container p-md rounded border border-outline-variant flex justify-around text-center">
+                <div><span class="text-display-lg font-bold text-primary block">₹2.4L</span><span class="font-mono text-xs text-on-surface-variant">MONTHLY REVENUE</span></div>
+                <div class="border-l border-outline-variant"></div>
+                <div><span class="text-display-lg font-bold text-on-tertiary-container block">14.2t</span><span class="font-mono text-xs text-on-surface-variant">AVG LOAD WT</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── HELP & SUPPORT PAGE ───
+  helpView(role){
+    const user=Auth.user;
+    return `<div class="flex min-h-screen">
+      ${user?C.sidebar(user.role,''):''}
+      <main class="flex-1 ${user?'md:ml-[240px]':''} flex flex-col min-h-screen">
+        ${C.topbar('Help & Support','ISTN Knowledge Base and Operational Guidelines.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in max-w-4xl mx-auto w-full">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+            <h2 class="text-headline-lg text-primary font-bold mb-md">Frequently Asked Questions</h2>
+            <div class="flex flex-col gap-md">
+              <div class="border-b border-outline-variant pb-md">
+                <h3 class="text-headline-md font-semibold text-primary mb-xs">How does the matching engine work?</h3>
+                <p class="text-body-md text-on-surface-variant">Our engine cross-references the origin and destination of truck return legs with pending shipments. When a truck and shipment match on route, capacity (truck capacity $\ge$ cargo weight), and date window ($\pm 3$ days), they appear as reciprocal matches.</p>
+              </div>
+              <div class="border-b border-outline-variant pb-md">
+                <h3 class="text-headline-md font-semibold text-primary mb-xs">How is freight pricing calculated?</h3>
+                <p class="text-body-md text-on-surface-variant">Estimated rates use an industrial baseline of ~₹3.50 per ton-km over calibrated road distances between Indian hubs.</p>
+              </div>
+              <div>
+                <h3 class="text-headline-md font-semibold text-primary mb-xs">What is the status tracking lifecycle?</h3>
+                <p class="text-body-md text-on-surface-variant">A booking progresses through: <strong>Requested</strong> $\rightarrow$ <strong>Confirmed</strong> $\rightarrow$ <strong>Picked Up</strong> $\rightarrow$ <strong>In Transit</strong> $\rightarrow$ <strong>Delivered</strong>, with every stage audited with timestamps.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── POST SHIPMENT FORM ───
+  postShipment(){
+    const user=Auth.user;
+    if(!user||user.role!=='shipper') return Pages.login();
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const preOrigin=params.get('origin')||'';
+    const preDest=params.get('dest')||'';
+    const preWeight=params.get('weight')||'';
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar('shipper','shipments')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Post Shipment','Configure logistics parameters for network matching.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
+          <div class="max-w-7xl mx-auto">
+            <header class="mb-xl"><h1 class="text-display-lg text-primary mb-sm font-bold">Initiate Shipment</h1><p class="text-body-lg text-on-surface-variant">Configure logistics parameters for network matching.</p></header>
+            <form onsubmit="return App.postShipment(event)" class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+              <div class="lg:col-span-2 flex flex-col gap-lg">
+                <!-- Route -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">route</span> Route Definition</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Origin City</label>${C.citySelect('origin',preOrigin)}</div>
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Destination City</label>${C.citySelect('destination',preDest)}</div>
+                  </div>
+                </section>
+                <!-- Cargo -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">package</span> Cargo Parameters</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Commodity Type</label>${C.cargoSelect()}</div>
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Gross Weight (Tons)</label><input name="weight" value="${preWeight}" type="number" step="0.1" min="0.1" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md text-right" placeholder="0.0"/></div>
+                  </div>
+                </section>
+                <!-- Schedule -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">calendar_today</span> Scheduling</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Preferred Pickup Date</label><input name="preferredDate" type="date" required min="${U.today()}" value="${U.futureDate(2)}" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"/></div>
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Pickup Window</label><select name="pickupWindow" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option>Morning (08:00 – 12:00)</option><option>Afternoon (12:00 – 16:00)</option><option>Evening (16:00 – 20:00)</option></select></div>
+                  </div>
+                </section>
+                <button type="submit" class="w-full md:w-auto bg-primary text-on-primary font-mono text-label-md py-md px-xl rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm self-end font-bold"><span class="icon text-[18px]">check_circle</span> Submit Shipment</button>
+              </div>
+              <div class="lg:col-span-1">
+                <aside class="bg-primary text-on-primary rounded-lg p-lg sticky top-24">
+                  <h3 class="text-headline-md mb-md border-b border-primary-fixed-dim pb-sm flex justify-between items-center font-bold">Match Preview <span class="icon text-tertiary-fixed-dim animate-pulse">radar</span></h3>
+                  <div class="flex flex-col gap-md mb-xl">
+                    <div class="bg-primary-container p-sm rounded"><div class="flex items-center gap-sm text-secondary-fixed-dim mb-xs"><span class="icon text-sm">info</span><span class="font-mono text-label-sm uppercase">How Matching Works</span></div><p class="text-body-sm text-on-primary-container">After posting, the system matches your shipment with available trucks heading your way within a ±3 day window.</p></div>
+                  </div>
+                  <div class="flex flex-col gap-sm">
+                    <p class="text-center font-mono text-label-sm text-primary-fixed-dim mt-xs">Fill all fields to post your shipment.</p>
+                  </div>
+                </aside>
+              </div>
+            </form>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── POST TRUCK ROUTE ───
+  postTruck(){
+    const user=Auth.user;
+    if(!user||user.role!=='transporter') return Pages.login();
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const preOrigin=params.get('origin')||'';
+    const preDest=params.get('dest')||'';
+    const preCap=params.get('capacity')||'';
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar('transporter','fleet')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Post Truck Route','Register your truck and available return route.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
+          <div class="max-w-7xl mx-auto">
+            <header class="mb-xl"><h1 class="text-display-lg text-primary mb-sm font-bold">Post Truck Availability</h1><p class="text-body-lg text-on-surface-variant">Register your truck and the route where you have available capacity.</p></header>
+            <form onsubmit="return App.postTruck(event)" class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+              <div class="lg:col-span-2 flex flex-col gap-lg">
+                <!-- Truck Details -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">local_shipping</span> Truck Details</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Truck Number / Name</label><input name="truckNumber" type="text" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md" placeholder="e.g. TATA Signa 4225.T"/></div>
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Capacity (Tons)</label><input name="capacity" value="${preCap}" type="number" step="0.1" min="0.1" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md text-right" placeholder="0.0"/></div>
+                  </div>
+                </section>
+                <!-- Route -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">route</span> Available Route</h2>
+                  <p class="text-body-sm text-on-surface-variant -mt-sm">This is the route where your truck has available capacity (e.g., your return/empty leg).</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Route Origin</label>${C.citySelect('routeOrigin',preOrigin)}</div>
+                    <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Route Destination</label>${C.citySelect('routeDestination',preDest)}</div>
+                  </div>
+                </section>
+                <!-- Date -->
+                <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
+                  <h2 class="text-headline-md text-primary flex items-center gap-sm font-bold"><span class="icon text-secondary-container">calendar_today</span> Availability</h2>
+                  <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Available Date</label><input name="availableDate" type="date" required min="${U.today()}" value="${U.futureDate(2)}" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md md:max-w-xs"/></div>
+                </section>
+                <button type="submit" class="w-full md:w-auto bg-primary text-on-primary font-mono text-label-md py-md px-xl rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm self-end font-bold"><span class="icon text-[18px]">check_circle</span> Register Truck</button>
+              </div>
+              <div class="lg:col-span-1">
+                <aside class="bg-primary text-on-primary rounded-lg p-lg sticky top-24">
+                  <h3 class="text-headline-md mb-md border-b border-primary-fixed-dim pb-sm flex justify-between items-center font-bold">How It Works <span class="icon text-tertiary-fixed-dim">help</span></h3>
+                  <div class="flex flex-col gap-md">
+                    <div class="bg-primary-container p-sm rounded"><p class="text-body-sm text-on-primary-container"><strong class="text-primary-fixed">1.</strong> Register your truck and the route where you have empty capacity.</p></div>
+                    <div class="bg-primary-container p-sm rounded"><p class="text-body-sm text-on-primary-container"><strong class="text-primary-fixed">2.</strong> The system automatically finds shipments heading your way.</p></div>
+                    <div class="bg-primary-container p-sm rounded"><p class="text-body-sm text-on-primary-container"><strong class="text-primary-fixed">3.</strong> Accept requests, pick up cargo, and earn on every return trip.</p></div>
+                  </div>
+                </aside>
+              </div>
+            </form>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── BOOKING DETAIL ───
+  bookingDetail(bookingId){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const booking=DB.getBooking(bookingId);
+    if(!booking) return `<div class="flex items-center justify-center min-h-screen"><p class="text-on-surface-variant">Booking not found. <a href="#/" class="text-primary hover:underline">Go home</a></p></div>`;
+    const shipment=DB.getShipment(booking.shipmentId);
+    const truck=DB.getTruck(booking.truckId);
+    const shipper=shipment?DB.getUser(shipment.shipperId):null;
+    const transporter=truck?DB.getUser(truck.transporterId):null;
+    const history=DB.historyByBooking(bookingId);
+    const role=user.role;
+    const isTransporter=role==='transporter';
+    const nextStatus=STATUS_FLOW[STATUS_FLOW.indexOf(booking.status)+1];
+    const dist=shipment?getDistance(shipment.origin,shipment.destination):0;
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(role,'shipments')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Booking Detail','#'+bookingId.slice(-6).toUpperCase())}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
+          <div class="max-w-4xl mx-auto">
+            <div class="flex items-center gap-sm mb-lg"><button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button><h1 class="text-headline-lg text-primary font-bold">Booking #${bookingId.slice(-6).toUpperCase()}</h1>${C.statusPill(booking.status)}</div>
+            <!-- Status Stepper -->
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
+              <h2 class="text-headline-md text-primary mb-lg font-bold">Delivery Progress</h2>
+              ${booking.status==='cancelled'?`<div class="text-center py-md"><span class="icon text-[48px] text-error mb-sm block">cancel</span><p class="text-error font-bold">This booking was cancelled.</p></div>`:C.stepper(booking.status)}
+              ${isTransporter&&nextStatus&&booking.status!=='cancelled'?`<div class="flex justify-end mt-md"><button onclick="App.updateStatus('${booking.id}','${nextStatus}')" class="bg-primary text-on-primary font-mono text-label-md px-lg py-sm rounded hover:bg-primary-container transition-colors flex items-center gap-sm font-bold"><span class="icon text-[18px]">arrow_forward</span> Mark as ${STATUS_LABELS[nextStatus]}</button></div>`:''}
+            </div>
+            <!-- Details Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-lg mb-lg">
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+                <h3 class="text-headline-md text-primary mb-md flex items-center gap-sm font-bold"><span class="icon text-secondary-container">inventory</span> Shipment</h3>
+                ${shipment?`<div class="flex flex-col gap-sm text-body-sm">
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Route:</span><span class="font-semibold">${U.escHtml(shipment.origin)} → ${U.escHtml(shipment.destination)}</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Distance:</span><span class="font-mono">${dist} km</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Cargo:</span><span>${U.escHtml(shipment.cargoType)}</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight}t</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Date:</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
+                  ${shipper?`<div class="flex justify-between border-t border-outline-variant pt-sm mt-sm"><span class="text-on-surface-variant">Shipper:</span><span>${U.escHtml(shipper.name)}</span></div>`:''}
+                `:'<p class="text-on-surface-variant">Shipment data not available.</p>'}
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+                <h3 class="text-headline-md text-primary mb-md flex items-center gap-sm font-bold"><span class="icon text-secondary-container">local_shipping</span> Truck</h3>
+                ${truck?`<div class="flex flex-col gap-sm text-body-sm">
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Truck:</span><span class="font-mono font-bold">${U.escHtml(truck.truckNumber)}</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Capacity:</span><span class="font-mono">${truck.capacity}t</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Route:</span><span>${U.escHtml(truck.routeOrigin)} → ${U.escHtml(truck.routeDestination)}</span></div>
+                  <div class="flex justify-between"><span class="text-on-surface-variant">Available:</span><span>${U.fmtDate(truck.availableDate)}</span></div>
+                  ${transporter?`<div class="flex justify-between border-t border-outline-variant pt-sm mt-sm"><span class="text-on-surface-variant">Transporter:</span><span>${U.escHtml(transporter.name)}</span></div>`:''}
+                `:'<p class="text-on-surface-variant">Truck data not available.</p>'}
+                </div>
+              </div>
+            </div>
+            <!-- Price -->
+            ${booking.price?`<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg flex justify-between items-center">
+              <div><span class="font-mono text-label-sm text-on-surface-variant uppercase">Booking Price</span></div>
+              <span class="text-display-lg text-primary font-bold">₹${Number(booking.price).toLocaleString('en-IN')}</span>
+            </div>`:''}
+            <!-- Status History -->
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+              <h3 class="text-headline-md text-primary mb-md flex items-center gap-sm font-bold"><span class="icon text-secondary-container">history</span> Status History</h3>
+              <div class="flex flex-col gap-sm">
+                ${history.map(h=>`<div class="flex items-center gap-md text-body-sm border-b border-outline-variant pb-sm">
+                  <span class="font-mono text-label-sm text-on-surface-variant w-36">${new Date(h.timestamp).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>
+                  ${C.statusPill(h.status)}
+                  <span class="text-on-surface-variant text-xs">${U.escHtml(h.notes||'')}</span>
+                </div>`).join('')||'<p class="text-on-surface-variant text-body-sm">No history yet.</p>'}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── ADMIN DASHBOARD ───
+  admin(){
+    const user=Auth.user;
+    if(!user||user.role!=='admin') return Pages.login();
+    const allUsers=DB.users;
+    const allShipments=DB.shipments;
+    const allTrucks=DB.trucks;
+    const allBookings=DB.bookings;
+    const shippers=allUsers.filter(u=>u.role==='shipper').length;
+    const transporters=allUsers.filter(u=>u.role==='transporter').length;
+    const activeBookings=allBookings.filter(b=>['confirmed','picked_up','in_transit'].includes(b.status)).length;
+    const totalRevenue=allBookings.filter(b=>b.status==='delivered').reduce((s,b)=>s+(parseFloat(b.price)||0),0);
+
+    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-4 gap-md">
+      ${C.statCard('Shippers',shippers,'people','')}
+      ${C.statCard('Transporters',transporters,'local_shipping','')}
+      ${C.statCard('Active Bookings',activeBookings,'receipt_long','')}
+      ${C.statCard('Revenue','₹'+Math.round(totalRevenue/1000)+'K','payments','')}
+    </div>`;
+
+    const bookingRows=allBookings.slice().reverse().map(b=>{
+      const s=DB.getShipment(b.shipmentId);const t=DB.getTruck(b.truckId);
+      return `<tr class="border-b border-outline-variant hover:bg-[#F1F5F9] transition-colors cursor-pointer" onclick="App.nav('#/booking/${b.id}')">
+        <td class="p-3 font-mono text-label-md text-on-surface-variant">#${b.id.slice(-6).toUpperCase()}</td>
+        <td class="p-3">${s?U.cityCode(s.origin)+' → '+U.cityCode(s.destination):'—'}</td>
+        <td class="p-3 font-mono">${t?U.escHtml(t.truckNumber):'—'}</td>
+        <td class="p-3">${s?s.weight+'t':'—'}</td>
+        <td class="p-3">${b.price?'₹'+Number(b.price).toLocaleString('en-IN'):'—'}</td>
+        <td class="p-3">${C.statusPill(b.status)}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="flex min-h-screen">
+      <nav class="hidden md:flex flex-col h-screen py-lg shrink-0 bg-surface-container-low fixed left-0 top-0 w-[240px] border-r border-outline-variant z-40">
+        <div class="px-md pb-lg border-b border-outline-variant mb-md flex items-center gap-md">
+          <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center"><span class="icon-filled text-primary-fixed">admin_panel_settings</span></div>
+          <div><div class="font-semibold text-primary text-sm leading-tight">ISTN Admin</div><div class="text-body-sm text-on-surface-variant">Control Panel</div></div>
+        </div>
+        <ul class="flex flex-col gap-xs px-sm flex-grow">
+          <li><a href="#/admin" class="flex items-center gap-md px-md py-sm rounded-lg bg-primary-container text-on-primary-container font-bold"><span class="icon-filled">dashboard</span><span class="font-mono text-label-md">Overview</span></a></li>
+          <li><a href="#/shipper/shipments" class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high"><span class="icon">local_shipping</span><span class="font-mono text-label-md">Shipments</span></a></li>
+          <li><a href="#/transporter/fleet" class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high"><span class="icon">inventory</span><span class="font-mono text-label-md">Fleet</span></a></li>
+        </ul>
+        <div class="px-md mt-auto">
+          <button onclick="App.logout()" class="flex items-center gap-md px-sm py-sm text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg w-full"><span class="icon text-[18px]">logout</span><span class="font-mono text-label-sm">Sign Out</span></button>
+        </div>
+      </nav>
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Admin Dashboard','Platform-wide overview.')}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          ${statsHtml}
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <div class="px-md py-sm border-b border-outline-variant bg-[#F8FAFC]"><h2 class="text-headline-md text-on-surface font-bold">All Platform Bookings</h2></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-outline-variant">
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">ID</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">ROUTE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">TRUCK</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">WEIGHT</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">PRICE</th>
+                  <th class="p-3 font-mono text-label-sm text-on-surface-variant">STATUS</th>
+                </tr></thead>
+                <tbody class="text-body-sm">${bookingRows||'<tr><td colspan="6" class="p-lg text-center text-on-surface-variant">No bookings yet.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  },
+
+  // ─── SHIPMENT DETAIL ───
+  shipmentDetail(shipmentId){
+    const user=Auth.user;
+    if(!user) return Pages.login();
+    const shipment=DB.getShipment(shipmentId);
+    if(!shipment) return `<div class="flex items-center justify-center min-h-screen"><p>Shipment not found. <a href="#/" class="text-primary">Go home</a></p></div>`;
+    const booking=DB.bookingsByShipment(shipmentId).find(b=>b.status!=='cancelled');
+    const matchedTrucks=Match.trucksForShipment(shipment);
+    const dist=getDistance(shipment.origin,shipment.destination);
+
+    if(booking){return Pages.bookingDetail(booking.id);}
+
+    return `<div class="flex min-h-screen">
+      ${C.sidebar(user.role,'shipments')}
+      <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+        ${C.topbar('Shipment Detail','#'+shipmentId.slice(-6).toUpperCase())}
+        <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
+          <div class="max-w-5xl mx-auto">
+            <div class="flex items-center gap-sm mb-lg"><button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button><h1 class="text-headline-lg text-primary font-bold">Shipment #${shipmentId.slice(-6).toUpperCase()}</h1></div>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-md text-body-sm">
+                <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Route</span><span class="font-bold text-primary">${U.escHtml(shipment.origin)} → ${U.escHtml(shipment.destination)}</span></div>
+                <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Distance</span><span class="font-mono">${dist} km</span></div>
+                <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Weight</span><span class="font-mono">${shipment.weight}t</span></div>
+                <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Date</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
+                <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Cargo</span><span>${U.escHtml(shipment.cargoType)}</span></div>
+              </div>
+            </div>
+            <h2 class="text-headline-md text-primary mb-md font-bold">${matchedTrucks.length} Available Return Truck${matchedTrucks.length!==1?'s':''}</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+              ${matchedTrucks.map(t=>{
+                const transporter=DB.getUser(t.transporterId);
+                const estPrice=Math.round(dist*parseFloat(shipment.weight)*3.5);
+                return `<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md hover:border-primary transition-colors">
+                  <div class="flex justify-between items-start mb-sm"><span class="font-mono text-label-md font-bold text-on-surface">${U.escHtml(t.truckNumber)}</span><span class="font-mono text-label-sm text-on-tertiary-container font-bold">Available</span></div>
+                  <div class="flex items-center gap-xs text-body-sm text-on-surface-variant mb-sm"><span class="icon text-[16px]">route</span>${U.escHtml(t.routeOrigin)} → ${U.escHtml(t.routeDestination)}</div>
+                  <div class="text-body-sm text-on-surface-variant mb-sm">Capacity: ${t.capacity}t · ${U.fmtDate(t.availableDate)}</div>
+                  ${transporter?`<div class="text-body-sm text-on-surface-variant mb-md">Carrier: ${U.escHtml(transporter.name)}</div>`:''}
+                  <div class="flex justify-between items-center"><span class="text-headline-md font-bold text-primary">₹${estPrice.toLocaleString('en-IN')}</span>
+                  <button onclick="App.requestBooking('${shipment.id}','${t.id}')" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container transition-colors font-bold">Book Now</button></div>
+                </div>`;
+              }).join('')||'<p class="text-on-surface-variant text-body-sm col-span-2 py-lg text-center bg-surface-container-lowest border border-outline-variant rounded-lg">No matching empty-return trucks currently posted on this exact route. New trucks will be matched automatically upon registration.</p>'}
+            </div>
+          </div>
+        </div>
+        ${C.footer()}
+      </main>
+    </div>`;
+  }
+};
+
+// ══════════════ APP ACTIONS ══════════════
+const App = {
+  nav(hash){ window.location.hash=hash; },
+  goToDashboard(){
+    const u=Auth.user;
+    if(!u){this.nav('#/login');return;}
+    if(u.role==='admin') this.nav('#/admin');
+    else if(u.role==='transporter') this.nav('#/transporter');
+    else this.nav('#/shipper');
+  },
+  login(e){
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const res=Auth.login(fd.get('email'),fd.get('password'));
+    if(!res.ok){const el=document.getElementById('login-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
+    toast('Welcome back, '+res.user.name+'!');
+    this.goToDashboard();
+    return false;
+  },
+  signup(e){
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const data={name:fd.get('name'),email:fd.get('email'),password:fd.get('password'),role:fd.get('role'),phone:fd.get('phone')};
+    if(!data.role){const el=document.getElementById('signup-error');el.textContent='Please select a role.';el.classList.remove('hidden');return false;}
+    const res=Auth.signup(data);
+    if(!res.ok){const el=document.getElementById('signup-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
+    toast('Account created! Welcome, '+res.user.name+'!');
+    this.goToDashboard();
+    return false;
+  },
+  logout(){
+    Auth.logout();
+    toast('Signed out.');
+    this.nav('#/');
+  },
+  postShipment(e){
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const origin=fd.get('origin');const dest=fd.get('destination');
+    if(origin===dest){toast('Origin and destination must be different.','error');return false;}
+    const shipment={
+      id:U.id(), shipperId:Auth.user.id,
+      origin, destination:dest,
+      cargoType:fd.get('cargoType'), weight:fd.get('weight'),
+      preferredDate:fd.get('preferredDate'),
+      status:'pending', createdAt:new Date().toISOString()
+    };
+    DB.addShipment(shipment);
+    toast('Shipment posted! Matching engine scanning routes…');
+    this.nav('#/shipper');
+    return false;
+  },
+  postTruck(e){
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const origin=fd.get('routeOrigin');const dest=fd.get('routeDestination');
+    if(origin===dest){toast('Route origin and destination must be different.','error');return false;}
+    const truck={
+      id:U.id(), transporterId:Auth.user.id,
+      truckNumber:fd.get('truckNumber'), capacity:fd.get('capacity'),
+      routeOrigin:origin, routeDestination:dest,
+      availableDate:fd.get('availableDate'),
+      createdAt:new Date().toISOString()
+    };
+    DB.addTruck(truck);
+    toast('Truck route registered! Matching with pending shipments…');
+    this.nav('#/transporter');
+    return false;
+  },
+  requestBooking(shipmentId,truckId){
+    const existing=DB.bookings.find(b=>b.shipmentId===shipmentId&&b.truckId===truckId&&b.status!=='cancelled');
+    if(existing){toast('A booking already exists for this match.','error');return;}
+    const shipment=DB.getShipment(shipmentId);const truck=DB.getTruck(truckId);
+    if(!shipment||!truck){toast('Invalid shipment or truck.','error');return;}
+    const dist=getDistance(shipment.origin,shipment.destination);
+    const price=Math.round(dist*parseFloat(shipment.weight)*3.5);
+    const booking={id:U.id(),shipmentId,truckId,requesterId:Auth.user.id,status:'requested',price,createdAt:new Date().toISOString()};
+    DB.addBooking(booking);
+    DB.addHistory({id:U.id(),bookingId:booking.id,status:'requested',notes:'Booking requested by '+Auth.user.name,timestamp:new Date().toISOString()});
+    toast('Booking requested! Waiting for carrier confirmation.');
+    Router.render();
+  },
+  requestBookingAsTransporter(shipmentId,truckId,price){
+    const existing=DB.bookings.find(b=>b.shipmentId===shipmentId&&b.truckId===truckId&&b.status!=='cancelled');
+    if(existing){toast('A booking already exists for this match.','error');return;}
+    const booking={id:U.id(),shipmentId,truckId,requesterId:Auth.user.id,status:'requested',price:price||0,createdAt:new Date().toISOString()};
+    DB.addBooking(booking);
+    DB.addHistory({id:U.id(),bookingId:booking.id,status:'requested',notes:'Carrier offered return capacity',timestamp:new Date().toISOString()});
+    toast('Booking request sent to cargo owner!');
+    Router.render();
+  },
+  acceptBooking(bookingId){
+    DB.updateBooking(bookingId,{status:'confirmed'});
+    DB.addHistory({id:U.id(),bookingId,status:'confirmed',notes:'Confirmed by carrier',timestamp:new Date().toISOString()});
+    const booking=DB.getBooking(bookingId);
+    if(booking) DB.updateShipment(booking.shipmentId,{status:'confirmed'});
+    toast('Booking confirmed!');
+    Router.render();
+  },
+  rejectBooking(bookingId){
+    DB.updateBooking(bookingId,{status:'cancelled'});
+    DB.addHistory({id:U.id(),bookingId,status:'cancelled',notes:'Booking rejected',timestamp:new Date().toISOString()});
+    toast('Booking rejected.');
+    Router.render();
+  },
+  updateStatus(bookingId,newStatus){
+    DB.updateBooking(bookingId,{status:newStatus});
+    DB.addHistory({id:U.id(),bookingId,status:newStatus,notes:'Progressed to '+STATUS_LABELS[newStatus],timestamp:new Date().toISOString()});
+    const booking=DB.getBooking(bookingId);
+    if(booking) DB.updateShipment(booking.shipmentId,{status:newStatus});
+    toast('Status updated to '+STATUS_LABELS[newStatus]+'!');
+    Router.render();
+  },
+  viewShipment(shipmentId){
+    this.nav('#/shipment/'+shipmentId);
+  }
+};
+
+// ══════════════ ROUTER DISPATCH ══════════════
+const Router = {
+  render(){
+    const hash=window.location.hash||'#/';
+    const route=hash.split('?')[0];
+    const app=document.getElementById('app');
+    let html='';
+
+    if(route==='#/'||route==='#/home'||route==='') html=Pages.landing();
+    else if(route.startsWith('#/login')) html=Pages.login();
+    else if(route.startsWith('#/signup')) html=Pages.signup();
+    else if(route==='#/shipper') html=Pages.shipperDash();
+    else if(route==='#/shipper/post') html=Pages.postShipment();
+    else if(route==='#/shipper/shipments') html=Pages.shipmentsView('shipper');
+    else if(route==='#/shipper/fleet') html=Pages.fleetView('shipper');
+    else if(route==='#/shipper/matches') html=Pages.matchesView('shipper');
+    else if(route==='#/shipper/analytics') html=Pages.analyticsView('shipper');
+    else if(route==='#/transporter') html=Pages.transporterDash();
+    else if(route==='#/transporter/post') html=Pages.postTruck();
+    else if(route==='#/transporter/shipments') html=Pages.shipmentsView('transporter');
+    else if(route==='#/transporter/fleet') html=Pages.fleetView('transporter');
+    else if(route==='#/transporter/matches') html=Pages.matchesView('transporter');
+    else if(route==='#/transporter/analytics') html=Pages.analyticsView('transporter');
+    else if(route.startsWith('#/booking/')){const id=route.replace('#/booking/','');html=Pages.bookingDetail(id);}
+    else if(route.startsWith('#/shipment/')){const id=route.replace('#/shipment/','');html=Pages.shipmentDetail(id);}
+    else if(route==='#/admin') html=Pages.admin();
+    else if(route==='#/help') html=Pages.helpView(Auth.user?Auth.user.role:'shipper');
+    else html=Pages.landing();
+
+    app.innerHTML=html;
+    window.scrollTo(0,0);
+  }
+};
+
+// ══════════════ SEED DATA ══════════════
+function seed(){
+  if(DB.users.length>0) return; // Already seeded
+
+  // Demo users
+  const shipper1={id:'u_shipper1',name:'Rajesh Sharma',email:'shipper@demo.com',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 98765 43210',createdAt:'2024-01-15T10:00:00Z'};
+  const shipper2={id:'u_shipper2',name:'Priya Patel',email:'priya@cargohub.in',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 87654 32109',createdAt:'2024-02-10T10:00:00Z'};
+  const trans1={id:'u_trans1',name:'Vikram Singh',email:'transporter@demo.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 76543 21098',createdAt:'2024-01-20T10:00:00Z'};
+  const trans2={id:'u_trans2',name:'Arun Kumar',email:'arun@bharattrans.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 65432 10987',createdAt:'2024-03-05T10:00:00Z'};
+  const admin1={id:'u_admin1',name:'Admin ISTN',email:'admin@demo.com',passwordHash:U.hash('demo123'),role:'admin',phone:'+91 54321 09876',createdAt:'2024-01-01T10:00:00Z'};
+  DB.users=[shipper1,shipper2,trans1,trans2,admin1];
+
+  // Shipments
+  const d1=U.futureDate(2),d2=U.futureDate(3),d3=U.futureDate(5),d4=U.futureDate(1),d5=U.futureDate(4);
+  const shipments=[
+    {id:'s_001',shipperId:'u_shipper1',origin:'Mumbai',destination:'Delhi',cargoType:'Textiles & Apparel',weight:'24.5',preferredDate:d1,status:'in_transit',createdAt:'2024-10-10T08:00:00Z'},
+    {id:'s_002',shipperId:'u_shipper1',origin:'Bengaluru',destination:'Hyderabad',cargoType:'Electronics & Tech',weight:'12',preferredDate:d2,status:'pending',createdAt:'2024-10-11T09:00:00Z'},
+    {id:'s_003',shipperId:'u_shipper1',origin:'Chennai',destination:'Pune',cargoType:'Automotive Parts',weight:'18.2',preferredDate:d3,status:'pending',createdAt:'2024-10-12T10:00:00Z'},
+    {id:'s_004',shipperId:'u_shipper2',origin:'Delhi',destination:'Mumbai',cargoType:'FMCG & Consumer Goods',weight:'20',preferredDate:d2,status:'pending',createdAt:'2024-10-11T11:00:00Z'},
+    {id:'s_005',shipperId:'u_shipper2',origin:'Hyderabad',destination:'Bengaluru',cargoType:'Heavy Machinery',weight:'15',preferredDate:d4,status:'confirmed',createdAt:'2024-10-09T07:00:00Z'},
+    {id:'s_006',shipperId:'u_shipper1',origin:'Pune',destination:'Bengaluru',cargoType:'Pharmaceuticals',weight:'8',preferredDate:d5,status:'pending',createdAt:'2024-10-13T06:00:00Z'}
+  ];
+  DB.shipments=shipments;
+
+  // Trucks
+  const trucks=[
+    {id:'t_001',transporterId:'u_trans1',truckNumber:'TATA Signa 4225.T',capacity:'25',routeOrigin:'Mumbai',routeDestination:'Delhi',availableDate:d1,createdAt:'2024-10-09T08:00:00Z'},
+    {id:'t_002',transporterId:'u_trans1',truckNumber:'Ashok Leyland 3118',capacity:'15',routeOrigin:'Hyderabad',routeDestination:'Bengaluru',availableDate:d4,createdAt:'2024-10-10T09:00:00Z'},
+    {id:'t_003',transporterId:'u_trans2',truckNumber:'BharatBenz 3523R',capacity:'20',routeOrigin:'Bengaluru',routeDestination:'Hyderabad',availableDate:d2,createdAt:'2024-10-10T10:00:00Z'},
+    {id:'t_004',transporterId:'u_trans2',truckNumber:'Mahindra Blazo X 35',capacity:'22',routeOrigin:'Delhi',routeDestination:'Mumbai',availableDate:d2,createdAt:'2024-10-11T11:00:00Z'},
+    {id:'t_005',transporterId:'u_trans1',truckNumber:'Eicher Pro 6049',capacity:'18',routeOrigin:'Chennai',routeDestination:'Pune',availableDate:d3,createdAt:'2024-10-12T12:00:00Z'},
+    {id:'t_006',transporterId:'u_trans2',truckNumber:'TATA Prima 4928.S',capacity:'28',routeOrigin:'Pune',routeDestination:'Bengaluru',availableDate:d5,createdAt:'2024-10-13T06:00:00Z'}
+  ];
+  DB.trucks=trucks;
+
+  // Bookings
+  const bookings=[
+    {id:'b_001',shipmentId:'s_001',truckId:'t_001',status:'in_transit',price:119700,createdAt:'2024-10-10T12:00:00Z'},
+    {id:'b_002',shipmentId:'s_005',truckId:'t_002',status:'confirmed',price:29925,createdAt:'2024-10-09T14:00:00Z'},
+    {id:'b_003',shipmentId:'s_004',truckId:'t_004',status:'requested',price:98000,createdAt:'2024-10-11T15:00:00Z'}
+  ];
+  DB.bookings=bookings;
+
+  // Status history
+  const history=[
+    {id:'h_001',bookingId:'b_001',status:'requested',timestamp:'2024-10-10T12:00:00Z'},
+    {id:'h_002',bookingId:'b_001',status:'confirmed',timestamp:'2024-10-10T14:00:00Z'},
+    {id:'h_003',bookingId:'b_001',status:'picked_up',timestamp:'2024-10-11T08:00:00Z'},
+    {id:'h_004',bookingId:'b_001',status:'in_transit',timestamp:'2024-10-11T10:00:00Z'},
+    {id:'h_005',bookingId:'b_002',status:'requested',timestamp:'2024-10-09T14:00:00Z'},
+    {id:'h_006',bookingId:'b_002',status:'confirmed',timestamp:'2024-10-09T16:00:00Z'},
+    {id:'h_007',bookingId:'b_003',status:'requested',timestamp:'2024-10-11T15:00:00Z'}
+  ];
+  DB.history=history;
+}
+
+// ══════════════ INITIALIZATION ══════════════
+seed();
+window.addEventListener('hashchange',()=>Router.render());
+window.addEventListener('DOMContentLoaded',()=>Router.render());
+Router.render();
+</script>
+</body>
+</html>

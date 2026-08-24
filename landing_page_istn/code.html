@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>India Shared Transport Network - Logistics Hub</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary-fixed": "#002204",
+                      "secondary-container": "#fd8b00",
+                      "on-tertiary-container": "#53a252",
+                      "surface-container-highest": "#e0e3e5",
+                      "surface-container-lowest": "#ffffff",
+                      "on-surface": "#181c1e",
+                      "on-primary-fixed": "#0b1d2d",
+                      "on-error": "#ffffff",
+                      "primary": "#041627",
+                      "primary-fixed": "#d2e4fb",
+                      "inverse-on-surface": "#eef1f3",
+                      "on-error-container": "#93000a",
+                      "surface-variant": "#e0e3e5",
+                      "outline": "#74777d",
+                      "surface-container": "#ebeef0",
+                      "on-secondary-container": "#603100",
+                      "on-surface-variant": "#44474c",
+                      "secondary-fixed": "#ffdcc3",
+                      "error": "#ba1a1a",
+                      "on-background": "#181c1e",
+                      "surface-container-low": "#f1f4f6",
+                      "outline-variant": "#c4c6cd",
+                      "on-tertiary-fixed-variant": "#005312",
+                      "on-tertiary": "#ffffff",
+                      "primary-fixed-dim": "#b7c8de",
+                      "surface-container-high": "#e5e9eb",
+                      "surface": "#f7fafc",
+                      "tertiary-fixed": "#a3f69c",
+                      "background": "#f7fafc",
+                      "on-secondary-fixed": "#2f1500",
+                      "primary-container": "#1a2b3c",
+                      "inverse-surface": "#2d3133",
+                      "tertiary": "#001b02",
+                      "on-primary": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "surface-dim": "#d7dadc",
+                      "tertiary-container": "#003207",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed-dim": "#88d982",
+                      "secondary-fixed-dim": "#ffb77d",
+                      "inverse-primary": "#b7c8de",
+                      "on-secondary-fixed-variant": "#6e3900",
+                      "secondary": "#904d00",
+                      "surface-bright": "#f7fafc",
+                      "on-primary-container": "#8192a7",
+                      "on-primary-fixed-variant": "#38485a",
+                      "surface-tint": "#4f6073"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "md": "16px",
+                      "lg": "24px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px",
+                      "xl": "40px",
+                      "sm": "8px",
+                      "gutter": "16px",
+                      "xs": "4px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "JetBrains Mono"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "JetBrains Mono"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": [
+                              "28px",
+                              {
+                                      "lineHeight": "36px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.08em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "13px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.background');
+            color: theme('colors.on-background');
+        }
+        .hero-pattern {
+            background-image: radial-gradient(theme('colors.outline-variant') 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-body-md text-body-md">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-primary-container text-primary dark:text-primary-fixed docked full-width top-0 border-b border-outline-variant dark:border-outline flat no shadows flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-50">
+<div class="flex items-center gap-lg">
+<span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">ISTN</span>
+<nav class="hidden md:flex gap-md ml-lg">
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-on-primary-container hover:bg-surface-container-low dark:hover:bg-primary hover:text-primary dark:hover:text-primary-fixed transition-all duration-200 ease-in-out cursor-pointer py-sm px-md rounded" href="#">Dashboard</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-on-primary-container hover:bg-surface-container-low dark:hover:bg-primary hover:text-primary dark:hover:text-primary-fixed transition-all duration-200 ease-in-out cursor-pointer py-sm px-md rounded" href="#">Postings</a>
+<a class="font-label-md text-label-md text-on-surface-variant dark:text-on-primary-container hover:bg-surface-container-low dark:hover:bg-primary hover:text-primary dark:hover:text-primary-fixed transition-all duration-200 ease-in-out cursor-pointer py-sm px-md rounded" href="#">Network</a>
+</nav>
+</div>
+<div class="flex items-center gap-sm">
+<button class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+<button class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-8 h-8 rounded bg-surface-container-high ml-sm overflow-hidden border border-outline-variant">
+<img alt="User profile" class="w-full h-full object-cover" data-alt="A small, professional headshot of an individual in a high-vis vest, looking directly at the camera. The background is a blurred logistics terminal. The lighting is natural and bright, conveying a sense of professional reliability in an industrial setting. Light mode aesthetic with sharp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvb4FKW1mIiw5sKcKckoo-KFYTtuh_4PtNu-MuOWShzdQd2GGncg6oDNBsY7nQRq6zy4mim7lSjYnWbhn7M-LPNckVQknk84kX7ec6Fz-B0D4dTGqS79x6MKx-txVqWp9CSOLvNITOh7AgWN857RZ9yHX7yHfEv6KotUH8FEf7oz4eNsw_zU1Ap8sG6C7LnQBwb7OXbTN0NWab0Yi8zo1IqTe2SqwjL2fmvQcwSN9NZM3__CfULWg5YA"/>
+</div>
+</div>
+</header>
+<main class="flex-grow flex flex-col w-full">
+<!-- Hero Section -->
+<section class="relative w-full min-h-[819px] flex items-center justify-center overflow-hidden border-b border-outline-variant bg-surface-container-lowest">
+<div class="absolute inset-0 hero-pattern opacity-50"></div>
+<div class="absolute inset-0 z-0">
+<img class="w-full h-full object-cover opacity-20 mix-blend-multiply grayscale" data-alt="A sprawling, high-angle aerial view of a massive logistics highway interchange in India. Hundreds of trucks move efficiently along multiple lanes. The scene is rendered with a clean, highly structured, industrial light-mode aesthetic. High contrast, sharp details, emphasizing systemic efficiency and vast scale. The lighting is crisp daylight, casting soft shadows on the concrete." data-location="India" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJ4aWuVp8yrDU2R2C0fhhAvOJfu-GuhVjOJDJBonApCnqnxyRg89KGKqwcNsYUA3JUfU4T4MZe1uVteLURt9E-F81FGOp6wcT5kVgxz8EyJEiLhsj88Ti3SXpTeUn6aNlR_3NvK4ncq-_D-4KNAKgo4q-Ef_09DVu2Dc34K4ON7CYSJFLX9lZDPWlvRQhtNhNFeUEG0KPyozaFNLAZeGSRml1ZWtgYzYHkk12_xfYb0Pan0dnJMjUnZQ"/>
+</div>
+<div class="relative z-10 max-w-5xl mx-auto px-margin-mobile md:px-margin-desktop py-xl text-center flex flex-col items-center">
+<div class="inline-flex items-center gap-xs px-sm py-xs bg-surface-container border border-outline-variant rounded mb-lg">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider">National Logistics Network</span>
+</div>
+<h1 class="font-display-lg text-display-lg text-primary mb-md max-w-4xl">
+                    Zero Empty Returns.<br/>
+                    Maximum Truck Efficiency.
+                </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-xl">
+                    Trucks return empty while businesses wait for cargo. We close that loop. India Shared Transport Network connects available capacity with pending shipments in real-time.
+                </p>
+<div class="flex flex-col sm:flex-row gap-md w-full sm:w-auto">
+<button class="bg-primary text-on-primary font-label-md text-label-md px-xl py-md rounded hover:bg-primary-container transition-colors flex items-center justify-center gap-sm shadow-[0_4px_8px_rgba(26,43,60,0.1)]">
+                        I have Cargo
+                        <span class="material-symbols-outlined text-[18px]" data-icon="inventory">inventory</span>
+</button>
+<button class="bg-surface text-primary border border-primary font-label-md text-label-md px-xl py-md rounded hover:bg-surface-container-low transition-colors flex items-center justify-center gap-sm">
+                        I have a Truck
+                        <span class="material-symbols-outlined text-[18px]" data-icon="local_shipping">local_shipping</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Features Bento Grid -->
+<section class="py-xl px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
+<div class="max-w-7xl mx-auto">
+<div class="mb-xl">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-sm">Industrial Strength Features</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Precision tools designed for high-volume logistics.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Feature 1 -->
+<div class="md:col-span-8 bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col sm:flex-row gap-lg overflow-hidden group">
+<div class="flex-1 flex flex-col justify-center">
+<span class="material-symbols-outlined text-[32px] text-secondary-container mb-md" data-icon="route">route</span>
+<h3 class="font-headline-md text-headline-md text-primary mb-sm">Route-Based Matching</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Our algorithmic engine cross-references millions of waypoints to identify perfect cargo matches along your intended return route, eliminating deadhead miles.</p>
+</div>
+<div class="flex-1 bg-surface-container rounded border border-outline-variant p-md relative overflow-hidden h-48 sm:h-auto">
+<img class="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-darken" data-alt="A high-fidelity digital map interface displaying complex routing lines connecting major Indian cities. The interface is clean, minimalist, and uses a light-mode color palette of off-whites, subtle grays, and precise navy blue lines. A glowing orange dot indicates an active shipment. Highly technical, industrial design aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuABwrJOV3Dm4hEt3h3Ok1mtINOaekpTPiM75x-kC32LA7jzvEmnhBDMEj13E1PNOwj-_sHGsp59PHblMp7fG6yj3j1wQJMicxqPkAVBTzxWR8Q-ENEMh29qfXJASu48A0eHhidG4_VIyoTCZQYwTbSI4PiXi8WAWVp3h7kgZTp0Op8HOPK0_m04KofavmoVtf_7ocvqGmtGVBINHI7hCb5i-CEjRmwIV2_UyPLPjYC1URN9a0_-7iuLeA"/>
+</div>
+</div>
+<!-- Feature 2 -->
+<div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col justify-between group">
+<div>
+<span class="material-symbols-outlined text-[32px] text-primary mb-md" data-icon="radar">radar</span>
+<h3 class="font-headline-md text-headline-md text-primary mb-sm">Simple Status Tracking</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Real-time telematics integration provides unwavering visibility from pickup to drop-off.</p>
+</div>
+<div class="mt-lg border-t border-outline-variant pt-md">
+<div class="flex items-center gap-sm">
+<span class="w-3 h-3 rounded-full bg-secondary-container animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-primary uppercase">Active Transit</span>
+</div>
+</div>
+</div>
+<!-- Feature 3 -->
+<div class="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col justify-between">
+<div>
+<span class="material-symbols-outlined text-[32px] text-primary mb-md" data-icon="shield">shield</span>
+<h3 class="font-headline-md text-headline-md text-primary mb-sm">Secure Booking</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">End-to-end encrypted transactions and verified carrier credentials ensure operational safety.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container font-body-sm text-body-sm full-width bottom-0 border-t border-outline-variant dark:border-outline flat no shadows flex flex-col md:flex-row justify-between items-center px-margin-desktop py-lg w-full mt-auto">
+<div class="flex items-center gap-md mb-md md:mb-0">
+<span class="font-headline-lg text-headline-lg font-black text-on-primary">ISTN</span>
+<span class="text-on-primary-container dark:text-on-primary-container opacity-80 border-l border-outline-variant pl-md ml-md">
+                © 2024 India Shared Transport Network. Industrial strength logistics.
+            </span>
+</div>
+<div class="flex gap-lg font-label-sm text-label-sm">
+<a class="text-on-primary-container dark:text-on-primary-container opacity-80 hover:text-secondary-container dark:hover:text-secondary-fixed-dim transition-colors" href="#">Network Stats</a>
+<a class="text-on-primary-container dark:text-on-primary-container opacity-80 hover:text-secondary-container dark:hover:text-secondary-fixed-dim transition-colors" href="#">Safety Standards</a>
+<a class="text-on-primary-container dark:text-on-primary-container opacity-80 hover:text-secondary-container dark:hover:text-secondary-fixed-dim transition-colors" href="#">Terms of Service</a>
+<a class="text-on-primary-container dark:text-on-primary-container opacity-80 hover:text-secondary-container dark:hover:text-secondary-fixed-dim transition-colors" href="#">Carrier Portal</a>
+</div>
+</footer>
+</body></html>

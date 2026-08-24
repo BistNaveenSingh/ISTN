@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Transporter Dashboard - India Shared Transport Network</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-fixed": "#002204",
+                        "secondary-container": "#fd8b00",
+                        "on-tertiary-container": "#53a252",
+                        "surface-container-highest": "#e0e3e5",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#181c1e",
+                        "on-primary-fixed": "#0b1d2d",
+                        "on-error": "#ffffff",
+                        "primary": "#041627",
+                        "primary-fixed": "#d2e4fb",
+                        "inverse-on-surface": "#eef1f3",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e0e3e5",
+                        "outline": "#74777d",
+                        "surface-container": "#ebeef0",
+                        "on-secondary-container": "#603100",
+                        "on-surface-variant": "#44474c",
+                        "secondary-fixed": "#ffdcc3",
+                        "error": "#ba1a1a",
+                        "on-background": "#181c1e",
+                        "surface-container-low": "#f1f4f6",
+                        "outline-variant": "#c4c6cd",
+                        "on-tertiary-fixed-variant": "#005312",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed-dim": "#b7c8de",
+                        "surface-container-high": "#e5e9eb",
+                        "surface": "#f7fafc",
+                        "tertiary-fixed": "#a3f69c",
+                        "background": "#f7fafc",
+                        "on-secondary-fixed": "#2f1500",
+                        "primary-container": "#1a2b3c",
+                        "inverse-surface": "#2d3133",
+                        "tertiary": "#001b02",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#d7dadc",
+                        "tertiary-container": "#003207",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#88d982",
+                        "secondary-fixed-dim": "#ffb77d",
+                        "inverse-primary": "#b7c8de",
+                        "on-secondary-fixed-variant": "#6e3900",
+                        "secondary": "#904d00",
+                        "surface-bright": "#f7fafc",
+                        "on-primary-container": "#8192a7",
+                        "on-primary-fixed-variant": "#38485a",
+                        "surface-tint": "#4f6073"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "lg": "24px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px",
+                        "xl": "40px",
+                        "sm": "8px",
+                        "gutter": "16px",
+                        "xs": "4px",
+                        "base": "4px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-sm": ["JetBrains Mono"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "500" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-md": ["13px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNavBar (Shared Component) -->
+<nav class="hidden md:flex flex-col h-full py-lg shrink-0 docked fixed left-0 h-full w-[240px] bg-surface-container-low border-r border-outline-variant flat no shadows z-40">
+<div class="px-md mb-xl">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-2xl" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">ISTN Terminal</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Logistics Hub</p>
+</div>
+</div>
+</div>
+<div class="px-md mb-lg">
+<button class="w-full bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-white font-label-md text-label-md py-sm px-md rounded transition-colors flex items-center justify-center gap-sm">
+<span class="material-symbols-outlined">add</span>
+                Post Shipment
+            </button>
+</div>
+<ul class="flex flex-col gap-xs px-sm flex-grow">
+<!-- Active: Overview -->
+<li>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer bg-primary-container text-on-primary-container font-bold rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+<span class="font-label-md text-label-md">Shipments</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">inventory</span>
+<span class="font-label-md text-label-md">Fleet</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">swap_horiz</span>
+<span class="font-label-md text-label-md">Matches</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Analytics</span>
+</a>
+</li>
+</ul>
+<div class="mt-auto px-sm flex flex-col gap-xs">
+<div class="flex items-center gap-sm px-md py-md border-t border-outline-variant mb-sm">
+<img alt="Platform Operator" class="w-8 h-8 rounded-full object-cover" data-alt="A professional headshot of a logistics platform operator, wearing a high-visibility vest over a dark collared shirt. The background is a slightly blurred, bright industrial warehouse setting to convey operational readiness. Corporate modern lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCejs2yKiqOceWl9jLpOpYUdGBg6qtWhdepK8GB1rwcnoelYyd6UydRcbll74LOhOfe4RindwjYNabhhX0oQlNA39Ip5cFIg1QynJFSfbm0IUjo6lGIR0OjntrlCzXtTS7Ybqi9ozR5jI0prdVkFIHZcxV_C_L2pWO-yTuZ1x5mmi6ydwffpULqay5mhG-VQpsglN3DzfppqQ9DK5A-brqaciNWagNLKHF4UfIG-cXikOujMhRYsrxTkg"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-bold text-on-surface">J. Doe</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Operator</span>
+</div>
+</div>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-label-md text-label-md">Support</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm cursor-pointer text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">logout</span>
+<span class="font-label-md text-label-md">Sign Out</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
+<!-- TopAppBar (Mobile Only - Replaces Sidebar on Small Screens) -->
+<header class="md:hidden flex justify-between items-center w-full px-margin-mobile h-16 sticky top-0 z-50 bg-surface border-b border-outline-variant flat no shadows">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-xl" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+<span class="font-headline-md text-headline-md font-bold text-primary">ISTN</span>
+</div>
+<div class="flex items-center gap-sm">
+<button class="text-on-surface-variant"><span class="material-symbols-outlined">notifications</span></button>
+<img alt="Platform Operator" class="w-8 h-8 rounded-full object-cover" data-alt="A professional headshot of a logistics platform operator in a bright industrial warehouse setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCeSOWQIa3iXgxEESo3OFMk2i8IBPGApNJPSN6hBneQLHaT7V5PFZb287snwEAwEceepeHZK6rWwjL_i4eukwjVd_pZPdNYQFldGbV9DeihuU9sGMlWkLeEisei5x-lOiKndNGpPVk6xhI7yto7-Yc2IOfD7s8FX-EcghMmu-D7jj5FkIDCvrAVi6cU3-LZ1gLPo8nmNRIo37o0CHZrk-NrHTjoImsdhRTN34l8Y82_JLcFHa3x80ZyZA"/>
+</div>
+</header>
+<!-- Content Canvas -->
+<div class="flex-1 p-margin-mobile md:p-margin-desktop overflow-auto bg-surface flex flex-col gap-lg">
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-md">
+<div>
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">Overview</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-xs">Real-time network operational status.</p>
+</div>
+<button class="bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-lg py-md rounded transition-colors flex items-center gap-sm shadow-sm">
+<span class="material-symbols-outlined">post_add</span>
+                    Post Truck Availability
+                </button>
+</div>
+<!-- Bento Grid: Stats & Actions -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<!-- Stat Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-md rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start mb-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Available Trucks</span>
+<span class="material-symbols-outlined text-primary">local_shipping</span>
+</div>
+<div>
+<span class="font-display-lg text-display-lg text-on-surface">42</span>
+<p class="font-body-sm text-body-sm text-on-tertiary-container flex items-center gap-xs mt-xs">
+<span class="material-symbols-outlined text-sm">trending_up</span> +5% from yesterday
+                        </p>
+</div>
+</div>
+<!-- Stat Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-md rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start mb-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Current Bookings</span>
+<span class="material-symbols-outlined text-primary">receipt_long</span>
+</div>
+<div>
+<span class="font-display-lg text-display-lg text-on-surface">128</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">
+                            Active across network
+                        </p>
+</div>
+</div>
+<!-- Stat Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-md rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start mb-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Monthly Revenue (INR)</span>
+<span class="material-symbols-outlined text-primary">payments</span>
+</div>
+<div>
+<span class="font-display-lg text-display-lg text-on-surface">4.2M</span>
+<p class="font-body-sm text-body-sm text-on-tertiary-container flex items-center gap-xs mt-xs">
+<span class="material-symbols-outlined text-sm">trending_up</span> +12% MoM
+                        </p>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<!-- Current Shipments List -->
+<div class="lg:col-span-2 flex flex-col gap-md">
+<h3 class="font-headline-md text-headline-md text-primary border-b border-outline-variant pb-xs">Current Shipments</h3>
+<div class="flex flex-col gap-sm">
+<!-- Shipment Item 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col md:flex-row justify-between items-start md:items-center gap-md hover:bg-surface-container-low transition-colors">
+<div class="flex-1 flex flex-col gap-xs">
+<div class="flex items-center gap-sm">
+<span class="font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed px-sm py-[2px] rounded-full uppercase">In Transit</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">#SHP-8920</span>
+</div>
+<div class="flex items-center gap-sm text-on-surface-variant font-body-sm text-body-sm mt-sm">
+<span class="font-bold text-primary">Mumbai</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+<span class="font-bold text-primary">Delhi</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Est. Arrival: 14 Oct, 18:00</p>
+</div>
+<div class="flex gap-sm w-full md:w-auto">
+<button class="flex-1 md:flex-none border border-primary text-primary hover:bg-primary-fixed hover:text-on-primary-fixed font-label-md text-label-md px-md py-sm rounded transition-colors text-center">
+                                    Update Status
+                                </button>
+<button class="flex-1 md:flex-none bg-primary text-on-primary hover:bg-primary-container font-label-md text-label-md px-md py-sm rounded transition-colors text-center whitespace-nowrap">
+                                    Mark Delivered
+                                </button>
+</div>
+</div>
+<!-- Shipment Item 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col md:flex-row justify-between items-start md:items-center gap-md hover:bg-surface-container-low transition-colors">
+<div class="flex-1 flex flex-col gap-xs">
+<div class="flex items-center gap-sm">
+<span class="font-label-sm text-label-sm bg-secondary-container text-on-secondary-container px-sm py-[2px] rounded-full uppercase">Awaiting Pickup</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">#SHP-8921</span>
+</div>
+<div class="flex items-center gap-sm text-on-surface-variant font-body-sm text-body-sm mt-sm">
+<span class="font-bold text-primary">Pune</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+<span class="font-bold text-primary">Bengaluru</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Scheduled: 12 Oct, 09:00</p>
+</div>
+<div class="flex gap-sm w-full md:w-auto">
+<button class="flex-1 md:flex-none bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-white font-label-md text-label-md px-md py-sm rounded transition-colors text-center whitespace-nowrap">
+                                    Confirm Pickup
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Recommended Cargo -->
+<div class="flex flex-col gap-md">
+<h3 class="font-headline-md text-headline-md text-primary border-b border-outline-variant pb-xs">Recommended Cargo</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Matches for your upcoming empty-return legs.</p>
+<div class="flex flex-col gap-sm">
+<!-- Match Card 1 -->
+<div class="bg-surface-container-highest p-md rounded-lg border border-outline-variant flex flex-col gap-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-16 h-16 bg-tertiary-fixed opacity-20 rounded-bl-full"></div>
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-xs font-body-sm text-body-sm font-bold text-on-surface">
+                                    Bengaluru <span class="material-symbols-outlined text-sm">east</span> Hyderabad
+                                </div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">15 Oct</span>
+</div>
+<div class="flex gap-md font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm">weight</span> 12 Tons
+                                </div>
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm">category</span> Industrial
+                                </div>
+</div>
+<div class="flex justify-between items-center mt-sm">
+<span class="font-headline-md text-headline-md font-bold text-primary">₹45,000</span>
+<button class="text-primary hover:text-primary-container font-label-md text-label-md font-bold flex items-center gap-xs transition-colors">
+                                    Request <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer (Shared Component) -->
+<footer class="bg-primary flex flex-col md:flex-row justify-between items-center px-margin-desktop py-lg w-full mt-auto border-t border-outline-variant flat no shadows">
+<div class="font-headline-lg text-headline-lg font-black text-on-primary mb-md md:mb-0">
+                ISTN
+            </div>
+<div class="flex flex-col md:flex-row items-center gap-md md:gap-lg">
+<nav class="flex gap-lg">
+<a class="font-label-sm text-label-sm text-on-primary-container opacity-80 hover:text-secondary-container transition-colors uppercase" href="#">Network Stats</a>
+<a class="font-label-sm text-label-sm text-on-primary-container opacity-80 hover:text-secondary-container transition-colors uppercase" href="#">Safety Standards</a>
+<a class="font-label-sm text-label-sm text-on-primary-container opacity-80 hover:text-secondary-container transition-colors uppercase" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-primary-container opacity-80 hover:text-secondary-container transition-colors uppercase" href="#">Carrier Portal</a>
+</nav>
+<p class="font-body-sm text-body-sm text-on-primary-container opacity-80 mt-md md:mt-0 text-center md:text-left">
+                    © 2024 India Shared Transport Network. Industrial strength logistics.
+                </p>
+</div>
+</footer>
+</main>
+</body></html>

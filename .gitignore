@@ -1,0 +1,24 @@
+# User requested exclusions
+*.png
+*design.md
+*DESIGN.md
+frontend design.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite3
+
+# Environment & Dependencies
+.env
+venv/
+.venv/
+env/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

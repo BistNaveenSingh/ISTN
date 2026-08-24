@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Post Shipment - ISTN</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary-fixed": "#002204",
+                      "secondary-container": "#fd8b00",
+                      "on-tertiary-container": "#53a252",
+                      "surface-container-highest": "#e0e3e5",
+                      "surface-container-lowest": "#ffffff",
+                      "on-surface": "#181c1e",
+                      "on-primary-fixed": "#0b1d2d",
+                      "on-error": "#ffffff",
+                      "primary": "#041627",
+                      "primary-fixed": "#d2e4fb",
+                      "inverse-on-surface": "#eef1f3",
+                      "on-error-container": "#93000a",
+                      "surface-variant": "#e0e3e5",
+                      "outline": "#74777d",
+                      "surface-container": "#ebeef0",
+                      "on-secondary-container": "#603100",
+                      "on-surface-variant": "#44474c",
+                      "secondary-fixed": "#ffdcc3",
+                      "error": "#ba1a1a",
+                      "on-background": "#181c1e",
+                      "surface-container-low": "#f1f4f6",
+                      "outline-variant": "#c4c6cd",
+                      "on-tertiary-fixed-variant": "#005312",
+                      "on-tertiary": "#ffffff",
+                      "primary-fixed-dim": "#b7c8de",
+                      "surface-container-high": "#e5e9eb",
+                      "surface": "#f7fafc",
+                      "tertiary-fixed": "#a3f69c",
+                      "background": "#f7fafc",
+                      "on-secondary-fixed": "#2f1500",
+                      "primary-container": "#1a2b3c",
+                      "inverse-surface": "#2d3133",
+                      "tertiary": "#001b02",
+                      "on-primary": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "surface-dim": "#d7dadc",
+                      "tertiary-container": "#003207",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed-dim": "#88d982",
+                      "secondary-fixed-dim": "#ffb77d",
+                      "inverse-primary": "#b7c8de",
+                      "on-secondary-fixed-variant": "#6e3900",
+                      "secondary": "#904d00",
+                      "surface-bright": "#f7fafc",
+                      "on-primary-container": "#8192a7",
+                      "on-primary-fixed-variant": "#38485a",
+                      "surface-tint": "#4f6073"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "md": "16px",
+                      "lg": "24px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px",
+                      "xl": "40px",
+                      "sm": "8px",
+                      "gutter": "16px",
+                      "xs": "4px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": ["Inter"],
+                      "body-sm": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "label-sm": ["JetBrains Mono"],
+                      "headline-lg": ["Inter"],
+                      "label-md": ["JetBrains Mono"],
+                      "body-lg": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "500"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "label-md": ["13px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-md antialiased">
+<!-- TopNavBar -->
+<nav class="bg-surface text-primary font-headline-md text-headline-md font-body-md text-body-md font-label-md text-label-md docked full-width top-0 border-b border-outline-variant flat no shadows flex justify-between items-center w-full px-margin-desktop h-16 sticky z-50">
+<div class="flex items-center gap-lg">
+<span class="font-headline-md text-headline-md font-bold text-primary">ISTN</span>
+<div class="hidden md:flex gap-lg ml-xl h-full items-center">
+<a class="text-on-surface-variant h-full flex items-center px-sm transition-all duration-200 ease-in-out cursor-pointer hover:bg-surface-container-low hover:text-primary" href="#">Dashboard</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1 h-full flex items-center px-sm transition-all duration-200 ease-in-out cursor-pointer hover:bg-surface-container-low hover:text-primary" href="#">Postings</a>
+<a class="text-on-surface-variant h-full flex items-center px-sm transition-all duration-200 ease-in-out cursor-pointer hover:bg-surface-container-low hover:text-primary" href="#">Network</a>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="relative">
+<input class="bg-surface-container-low border-outline-variant rounded-full pl-lg pr-xl py-sm text-sm focus:ring-primary focus:border-primary w-64 hidden lg:block font-body-sm text-body-sm" placeholder="Search..." type="text"/>
+<span class="material-symbols-outlined absolute right-sm top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="search">search</span>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-sm rounded-full hover:bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-sm rounded-full hover:bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<img alt="User profile" class="w-10 h-10 rounded-full border border-outline-variant object-cover ml-sm" data-alt="A professional headshot of a logistics manager in a high-tech control room environment, sharp focus, cool corporate lighting, conveying competence and industrial strength, modern aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuArLgVzeyzTONUljNAQ9N5jobkH4VfXG-r2Xfbj6Uf4UWPp1pNl8azzy6NMGcZDP6PFT9QFp19UmXVJaVMYpQTaL6oNjpWG1Euwj4rX0yzY3hx69mTOVWVdL3ZixRZSD_B6gGQnfV4OlaqP9xMa2fmVAXIC6z05BZuv-MdCGVHzauzInvUED7xAX4-lJVXGfSB6xF9aAOQQdoqErkhGf-Ar5fnm8DjHLpyenPobDaeRu_l2SeBjqBEkuA"/>
+</div>
+</nav>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="bg-surface-container-low text-primary font-headline-md text-headline-md font-body-md text-body-md font-label-md text-label-md docked fixed left-0 h-full w-[240px] border-r border-outline-variant flat no shadows flex flex-col py-lg shrink-0 hidden md:flex top-16 bottom-0 z-40">
+<div class="px-md mb-lg">
+<div class="flex items-center gap-sm">
+<img alt="Platform Operator" class="w-12 h-12 rounded bg-primary-container object-cover" data-alt="Abstract geometric logo representing a logistics hub network, metallic dark navy and silver tones, clean sharp lines, industrial corporate identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0zdQxBqOiRNSLKj3l8fPW9Rklle0TSvTh-mlvvHqvWuJFWvyRxPWcZsJT84C8rnzKZBDPFnMR7HqHNfhwf64uyVW-BIKdSszPEb0AEdLTNHP7ncpky7HAoJkYmgGs0H-G_oDOfkRM--0IEjmqxEh9O9yE4a6sis9n0rmXhM2Uob58G4w-U9_gK_zXPAxSpH3brmr9FjwKRejy8NYdol0ItmCinviLjxKWf0P8eo64ZtCRjKL28W8QOg"/>
+<div>
+<div class="font-headline-md text-headline-md font-bold text-primary leading-tight">ISTN Terminal</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Logistics Hub</div>
+</div>
+</div>
+</div>
+<div class="px-md mb-lg">
+<button class="w-full bg-secondary-container text-on-primary font-body-md text-body-md font-bold py-sm rounded transition-colors hover:opacity-90 flex items-center justify-center gap-sm">
+<span class="material-symbols-outlined" data-icon="add">add</span> Post Shipment
+                </button>
+</div>
+<nav class="flex-1 flex flex-col gap-xs px-sm overflow-y-auto">
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span> <span class="font-body-md text-body-md">Overview</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="local_shipping">local_shipping</span> <span class="font-body-md text-body-md">Shipments</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="inventory">inventory</span> <span class="font-body-md text-body-md">Fleet</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="swap_horiz">swap_horiz</span> <span class="font-body-md text-body-md">Matches</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span> <span class="font-body-md text-body-md">Analytics</span>
+</a>
+</nav>
+<div class="mt-auto px-sm pt-lg border-t border-outline-variant mx-md">
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span> <span class="font-body-md text-body-md">Support</span>
+</a>
+<a class="text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center gap-md px-md py-sm cursor-pointer rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span> <span class="font-body-md text-body-md">Sign Out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 ml-0 md:ml-[240px] p-margin-mobile md:p-margin-desktop bg-background overflow-y-auto min-h-[calc(100vh-64px)]">
+<div class="max-w-7xl mx-auto">
+<header class="mb-xl">
+<h1 class="font-display-lg text-display-lg text-primary mb-sm">Initiate Shipment</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Configure logistics parameters for network matching.</p>
+</header>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<!-- Form Area -->
+<div class="lg:col-span-2 flex flex-col gap-lg">
+<!-- Origin & Destination -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col gap-md">
+<h2 class="font-headline-md text-headline-md text-primary flex items-center gap-sm">
+<span class="material-symbols-outlined text-secondary-container" data-icon="route">route</span> Route Definition
+                            </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md relative">
+<!-- Origin -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Origin Facility</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="my_location">my_location</span>
+<input class="w-full pl-xl pr-sm py-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md transition-all" placeholder="Search City or Hub Code..." type="text"/>
+</div>
+</div>
+<!-- Destination -->
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Destination Facility</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="location_on">location_on</span>
+<input class="w-full pl-xl pr-sm py-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md transition-all" placeholder="Search City or Hub Code..." type="text"/>
+</div>
+</div>
+<!-- Connecting Line (Desktop) -->
+<div class="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 border-t-2 border-dashed border-outline-variant mt-3"></div>
+</div>
+</section>
+<!-- Cargo Details -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col gap-md">
+<h2 class="font-headline-md text-headline-md text-primary flex items-center gap-sm">
+<span class="material-symbols-outlined text-secondary-container" data-icon="package">package</span> Cargo Parameters
+                            </h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Commodity Type</label>
+<select class="w-full p-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md">
+<option>Select Type...</option>
+<option>Textiles &amp; Apparel</option>
+<option>Electronics &amp; Tech</option>
+<option>Heavy Machinery</option>
+<option>Agricultural Produce</option>
+<option>Chemicals (Hazmat)</option>
+</select>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Gross Weight (Tons)</label>
+<input class="w-full p-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md text-right" placeholder="0.0" step="0.1" type="number"/>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Volume (CBM)</label>
+<input class="w-full p-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md text-right" placeholder="0.0" step="0.1" type="number"/>
+</div>
+</div>
+<div class="flex flex-col gap-xs mt-sm">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Special Requirements (Optional)</label>
+<div class="flex flex-wrap gap-sm">
+<label class="flex items-center gap-xs bg-surface-container-low px-sm py-xs rounded border border-outline-variant cursor-pointer hover:bg-surface-container-high">
+<input class="text-primary rounded-sm focus:ring-primary" type="checkbox"/>
+<span class="font-body-sm text-body-sm">Temperature Controlled</span>
+</label>
+<label class="flex items-center gap-xs bg-surface-container-low px-sm py-xs rounded border border-outline-variant cursor-pointer hover:bg-surface-container-high">
+<input class="text-primary rounded-sm focus:ring-primary" type="checkbox"/>
+<span class="font-body-sm text-body-sm">Fragile</span>
+</label>
+<label class="flex items-center gap-xs bg-surface-container-low px-sm py-xs rounded border border-outline-variant cursor-pointer hover:bg-surface-container-high">
+<input class="text-primary rounded-sm focus:ring-primary" type="checkbox"/>
+<span class="font-body-sm text-body-sm">Oversized</span>
+</label>
+</div>
+</div>
+</section>
+<!-- Scheduling -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded p-lg flex flex-col gap-md">
+<h2 class="font-headline-md text-headline-md text-primary flex items-center gap-sm">
+<span class="material-symbols-outlined text-secondary-container" data-icon="calendar_today">calendar_today</span> Scheduling
+                            </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Preferred Pickup Date</label>
+<input class="w-full p-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md" type="date"/>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Pickup Window</label>
+<select class="w-full p-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md">
+<option>Morning (08:00 - 12:00)</option>
+<option>Afternoon (12:00 - 16:00)</option>
+<option>Evening (16:00 - 20:00)</option>
+<option>Night (20:00 - 08:00)</option>
+</select>
+</div>
+</div>
+</section>
+</div>
+<!-- Summary Sidebar -->
+<div class="lg:col-span-1">
+<aside class="bg-primary text-on-primary rounded p-lg sticky top-24 shadow-lg">
+<h3 class="font-headline-md text-headline-md mb-md border-b border-primary-fixed-dim pb-sm flex justify-between items-center">
+                                Match Summary
+                                <span class="material-symbols-outlined text-tertiary-fixed-dim animate-pulse" data-icon="radar">radar</span>
+</h3>
+<div class="flex flex-col gap-md mb-xl">
+<div class="flex justify-between items-end border-b border-primary-fixed-dim pb-xs border-opacity-30">
+<span class="font-label-sm text-label-sm text-primary-fixed-dim uppercase">Est. Distance</span>
+<span class="font-body-md text-body-md font-mono">-- km</span>
+</div>
+<div class="flex justify-between items-end border-b border-primary-fixed-dim pb-xs border-opacity-30">
+<span class="font-label-sm text-label-sm text-primary-fixed-dim uppercase">Base Tariff</span>
+<span class="font-body-md text-body-md font-mono">₹ --</span>
+</div>
+<div class="flex justify-between items-end border-b border-primary-fixed-dim pb-xs border-opacity-30">
+<span class="font-label-sm text-label-sm text-primary-fixed-dim uppercase">Network Surcharge</span>
+<span class="font-body-md text-body-md font-mono">₹ --</span>
+</div>
+<div class="bg-primary-container p-sm rounded mt-sm">
+<div class="flex items-center gap-sm text-secondary-fixed-dim mb-xs">
+<span class="material-symbols-outlined text-sm" data-icon="info">info</span>
+<span class="font-label-sm text-label-sm uppercase">Status</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-primary-container">Awaiting origin and destination input to begin network matching.</p>
+</div>
+</div>
+<div class="flex flex-col gap-sm">
+<div class="flex justify-between items-end mb-sm">
+<span class="font-label-md text-label-md text-primary-fixed-dim uppercase">Estimated Total</span>
+<span class="font-headline-lg text-headline-lg font-bold text-tertiary-fixed">₹ 0.00</span>
+</div>
+<button class="w-full bg-secondary-container text-on-primary font-body-md text-body-md font-bold py-md rounded transition-colors hover:bg-opacity-90 flex items-center justify-center gap-sm opacity-50 cursor-not-allowed">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span> Confirm Posting
+                                </button>
+<p class="text-center font-label-sm text-label-sm text-primary-fixed-dim mt-xs">Requires all mandatory fields.</p>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Footer -->
+<footer class="bg-primary text-on-primary font-body-sm text-body-sm font-label-sm text-label-sm full-width bottom-0 border-t border-outline-variant flat no shadows flex gap-lg flex-col md:flex-row justify-between items-center px-margin-desktop py-lg w-full mt-auto relative z-50">
+<div class="flex items-center gap-md">
+<span class="font-headline-lg text-headline-lg font-black text-on-primary">ISTN</span>
+<span class="text-on-primary-container">© 2024 India Shared Transport Network. Industrial strength logistics.</span>
+</div>
+<div class="flex gap-lg">
+<a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#">Network Stats</a>
+<a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#">Safety Standards</a>
+<a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#">Terms of Service</a>
+<a class="text-on-primary-container opacity-80 hover:text-secondary-container transition-colors" href="#">Carrier Portal</a>
+</div>
+</footer>
+</body></html>
