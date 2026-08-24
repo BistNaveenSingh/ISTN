@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -59,6 +60,7 @@ class ShipmentResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Truck Schemas ---
@@ -83,6 +85,7 @@ class TruckResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Status History Schemas ---
@@ -95,6 +98,7 @@ class StatusHistoryResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Booking Schemas ---
@@ -122,6 +126,7 @@ class BookingResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Match Result Schema ---

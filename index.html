@@ -10,6 +10,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB86_8vajoMF3WEJzhoq5vhQ8JE1993t7M&libraries=places,geometry"></script>
 <script>
 tailwind.config = {
   darkMode: "class",
@@ -1473,58 +1474,12 @@ const Router = {
 
 // ══════════════ SEED DATA ══════════════
 function seed(){
-  if(DB.users.length>0) return; // Already seeded
-
-  // Demo users
-  const shipper1={id:'u_shipper1',name:'Rajesh Sharma',email:'shipper@demo.com',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 98765 43210',createdAt:'2024-01-15T10:00:00Z'};
-  const shipper2={id:'u_shipper2',name:'Priya Patel',email:'priya@cargohub.in',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 87654 32109',createdAt:'2024-02-10T10:00:00Z'};
-  const trans1={id:'u_trans1',name:'Vikram Singh',email:'transporter@demo.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 76543 21098',createdAt:'2024-01-20T10:00:00Z'};
-  const trans2={id:'u_trans2',name:'Arun Kumar',email:'arun@bharattrans.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 65432 10987',createdAt:'2024-03-05T10:00:00Z'};
-  const admin1={id:'u_admin1',name:'Admin ISTN',email:'admin@demo.com',passwordHash:U.hash('demo123'),role:'admin',phone:'+91 54321 09876',createdAt:'2024-01-01T10:00:00Z'};
-  DB.users=[shipper1,shipper2,trans1,trans2,admin1];
-
-  // Shipments
-  const d1=U.futureDate(2),d2=U.futureDate(3),d3=U.futureDate(5),d4=U.futureDate(1),d5=U.futureDate(4);
-  const shipments=[
-    {id:'s_001',shipperId:'u_shipper1',origin:'Mumbai',destination:'Delhi',cargoType:'Textiles & Apparel',weight:'24.5',preferredDate:d1,status:'in_transit',createdAt:'2024-10-10T08:00:00Z'},
-    {id:'s_002',shipperId:'u_shipper1',origin:'Bengaluru',destination:'Hyderabad',cargoType:'Electronics & Tech',weight:'12',preferredDate:d2,status:'pending',createdAt:'2024-10-11T09:00:00Z'},
-    {id:'s_003',shipperId:'u_shipper1',origin:'Chennai',destination:'Pune',cargoType:'Automotive Parts',weight:'18.2',preferredDate:d3,status:'pending',createdAt:'2024-10-12T10:00:00Z'},
-    {id:'s_004',shipperId:'u_shipper2',origin:'Delhi',destination:'Mumbai',cargoType:'FMCG & Consumer Goods',weight:'20',preferredDate:d2,status:'pending',createdAt:'2024-10-11T11:00:00Z'},
-    {id:'s_005',shipperId:'u_shipper2',origin:'Hyderabad',destination:'Bengaluru',cargoType:'Heavy Machinery',weight:'15',preferredDate:d4,status:'confirmed',createdAt:'2024-10-09T07:00:00Z'},
-    {id:'s_006',shipperId:'u_shipper1',origin:'Pune',destination:'Bengaluru',cargoType:'Pharmaceuticals',weight:'8',preferredDate:d5,status:'pending',createdAt:'2024-10-13T06:00:00Z'}
-  ];
-  DB.shipments=shipments;
-
-  // Trucks
-  const trucks=[
-    {id:'t_001',transporterId:'u_trans1',truckNumber:'TATA Signa 4225.T',capacity:'25',routeOrigin:'Mumbai',routeDestination:'Delhi',availableDate:d1,createdAt:'2024-10-09T08:00:00Z'},
-    {id:'t_002',transporterId:'u_trans1',truckNumber:'Ashok Leyland 3118',capacity:'15',routeOrigin:'Hyderabad',routeDestination:'Bengaluru',availableDate:d4,createdAt:'2024-10-10T09:00:00Z'},
-    {id:'t_003',transporterId:'u_trans2',truckNumber:'BharatBenz 3523R',capacity:'20',routeOrigin:'Bengaluru',routeDestination:'Hyderabad',availableDate:d2,createdAt:'2024-10-10T10:00:00Z'},
-    {id:'t_004',transporterId:'u_trans2',truckNumber:'Mahindra Blazo X 35',capacity:'22',routeOrigin:'Delhi',routeDestination:'Mumbai',availableDate:d2,createdAt:'2024-10-11T11:00:00Z'},
-    {id:'t_005',transporterId:'u_trans1',truckNumber:'Eicher Pro 6049',capacity:'18',routeOrigin:'Chennai',routeDestination:'Pune',availableDate:d3,createdAt:'2024-10-12T12:00:00Z'},
-    {id:'t_006',transporterId:'u_trans2',truckNumber:'TATA Prima 4928.S',capacity:'28',routeOrigin:'Pune',routeDestination:'Bengaluru',availableDate:d5,createdAt:'2024-10-13T06:00:00Z'}
-  ];
-  DB.trucks=trucks;
-
-  // Bookings
-  const bookings=[
-    {id:'b_001',shipmentId:'s_001',truckId:'t_001',status:'in_transit',price:119700,createdAt:'2024-10-10T12:00:00Z'},
-    {id:'b_002',shipmentId:'s_005',truckId:'t_002',status:'confirmed',price:29925,createdAt:'2024-10-09T14:00:00Z'},
-    {id:'b_003',shipmentId:'s_004',truckId:'t_004',status:'requested',price:98000,createdAt:'2024-10-11T15:00:00Z'}
-  ];
-  DB.bookings=bookings;
-
-  // Status history
-  const history=[
-    {id:'h_001',bookingId:'b_001',status:'requested',timestamp:'2024-10-10T12:00:00Z'},
-    {id:'h_002',bookingId:'b_001',status:'confirmed',timestamp:'2024-10-10T14:00:00Z'},
-    {id:'h_003',bookingId:'b_001',status:'picked_up',timestamp:'2024-10-11T08:00:00Z'},
-    {id:'h_004',bookingId:'b_001',status:'in_transit',timestamp:'2024-10-11T10:00:00Z'},
-    {id:'h_005',bookingId:'b_002',status:'requested',timestamp:'2024-10-09T14:00:00Z'},
-    {id:'h_006',bookingId:'b_002',status:'confirmed',timestamp:'2024-10-09T16:00:00Z'},
-    {id:'h_007',bookingId:'b_003',status:'requested',timestamp:'2024-10-11T15:00:00Z'}
-  ];
-  DB.history=history;
+  // Live state initialized clean
+  if(!DB.users) DB.users=[];
+  if(!DB.shipments) DB.shipments=[];
+  if(!DB.trucks) DB.trucks=[];
+  if(!DB.bookings) DB.bookings=[];
+  if(!DB.history) DB.history=[];
 }
 
 // ══════════════ INITIALIZATION ══════════════
