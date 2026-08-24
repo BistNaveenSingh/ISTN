@@ -365,18 +365,8 @@ const Pages = {
           </nav>
         </div>
         <div class="flex items-center gap-sm">
-          <button onclick="toast('Search enabled in dashboard')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
-            <span class="icon text-[20px]">search</span>
-          </button>
-          <button onclick="toast('No new notifications')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
-            <span class="icon text-[20px]">notifications</span>
-          </button>
-          <button onclick="App.nav('#/help')" class="p-sm text-on-surface-variant hover:text-primary transition-colors">
-            <span class="icon text-[20px]">settings</span>
-          </button>
-          <div class="w-8 h-8 rounded bg-surface-container-high ml-sm overflow-hidden border border-outline-variant cursor-pointer" onclick="App.goToDashboard()">
-            <img alt="User profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvb4FKW1mIiw5sKcKckoo-KFYTtuh_4PtNu-MuOWShzdQd2GGncg6oDNBsY7nQRq6zy4mim7lSjYnWbhn7M-LPNckVQknk84kX7ec6Fz-B0D4dTGqS79x6MKx-txVqWp9CSOLvNITOh7AgWN857RZ9yHX7yHfEv6KotUH8FEf7oz4eNsw_zU1Ap8sG6C7LnQBwb7OXbTN0NWab0Yi8zo1IqTe2SqwjL2fmvQcwSN9NZM3__CfULWg5YA"/>
-          </div>
+          <a href="#/login" class="font-mono text-label-md text-on-surface-variant hover:text-primary transition-colors px-md py-sm rounded hover:bg-surface-container-low">Sign In</a>
+          <a href="#/signup" class="font-mono text-label-md bg-primary text-on-primary px-md py-sm rounded hover:bg-primary-container transition-colors flex items-center gap-xs">Get Started <span class="icon text-[16px]">arrow_forward</span></a>
         </div>
       </header>
       <main class="flex-grow flex flex-col w-full">
@@ -470,14 +460,7 @@ const Pages = {
             </form>
             <p class="text-center text-body-sm text-on-surface-variant mt-lg">Don't have an account? <a href="#/signup" class="text-primary font-semibold hover:underline">Create one</a></p>
           </div>
-          <div class="mt-lg bg-surface-container border border-outline-variant rounded-lg p-md">
-            <p class="font-mono text-label-sm text-on-surface-variant uppercase mb-sm">Demo Accounts</p>
-            <div class="grid grid-cols-1 gap-xs text-body-sm">
-              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Shipper:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='shipper@demo.com';document.querySelector('[name=password]').value='demo123';">shipper@demo.com / demo123</code></div>
-              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Transporter:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='transporter@demo.com';document.querySelector('[name=password]').value='demo123';">transporter@demo.com / demo123</code></div>
-              <div class="flex justify-between items-center"><span class="text-on-surface-variant">Admin:</span><code class="font-mono text-primary bg-primary-fixed px-2 py-0.5 rounded text-xs cursor-pointer" onclick="document.querySelector('[name=email]').value='admin@demo.com';document.querySelector('[name=password]').value='demo123';">admin@demo.com / demo123</code></div>
-            </div>
-          </div>
+
         </div>
       </main>
       ${C.footer()}
