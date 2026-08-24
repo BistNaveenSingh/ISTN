@@ -64,6 +64,11 @@ class Booking(Base):
     requester_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     status = Column(String(30), default="requested")  # requested, confirmed, picked_up, in_transit, delivered, cancelled
     price = Column(Float, nullable=True)
+    tracking_token = Column(String(64), unique=True, index=True, nullable=True)
+    current_lat = Column(Float, nullable=True)
+    current_lng = Column(Float, nullable=True)
+    current_location_name = Column(String(255), nullable=True)
+    last_updated_gps = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 

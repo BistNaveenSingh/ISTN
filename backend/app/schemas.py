@@ -111,6 +111,11 @@ class StatusUpdate(BaseModel):
     status: str  # requested, confirmed, picked_up, in_transit, delivered, cancelled
     notes: Optional[str] = None
 
+class LocationUpdate(BaseModel):
+    current_lat: float
+    current_lng: float
+    current_location_name: Optional[str] = None
+
 class BookingResponse(BaseModel):
     id: int
     shipment_id: int
@@ -118,8 +123,28 @@ class BookingResponse(BaseModel):
     requester_id: int
     status: str
     price: Optional[float] = None
+    tracking_token: Optional[str] = None
+    current_lat: Optional[float] = None
+    current_lng: Optional[float] = None
+    current_location_name: Optional[str] = None
+    last_updated_gps: Optional[datetime.datetime] = None
     created_at: datetime.datetime
     updated_at: Optional[datetime.datetime] = None
+    shipment: Optional[ShipmentResponse] = None
+    truck: Optional[TruckResponse] = None
+    history: Optional[List[StatusHistoryResponse]] = []
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
+
+class TrackingResponse(BaseModel):
+    tracking_token: str
+    status: str
+    current_lat: Optional[float] = None
+    current_lng: Optional[float] = None
+    current_location_name: Optional[str] = None
+    last_updated_gps: Optional[datetime.datetime] = None
     shipment: Optional[ShipmentResponse] = None
     truck: Optional[TruckResponse] = None
     history: Optional[List[StatusHistoryResponse]] = []

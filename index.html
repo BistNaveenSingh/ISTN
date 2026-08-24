@@ -218,6 +218,19 @@ const Match = {
   }
 };
 
+const CITY_COORDS = {
+  "Mumbai": { lat: 19.0760, lng: 72.8777 },
+  "Delhi": { lat: 28.7041, lng: 77.1025 },
+  "Bengaluru": { lat: 12.9716, lng: 77.5946 },
+  "Hyderabad": { lat: 17.3850, lng: 78.4867 },
+  "Chennai": { lat: 13.0827, lng: 80.2707 },
+  "Pune": { lat: 18.5204, lng: 73.8567 },
+  "Kolkata": { lat: 22.5726, lng: 88.3639 },
+  "Ahmedabad": { lat: 23.0225, lng: 72.5714 },
+  "Jaipur": { lat: 26.9124, lng: 75.7873 },
+  "Lucknow": { lat: 26.8467, lng: 80.9462 }
+};
+
 // ══════════════ TOAST NOTIFICATIONS ══════════════
 function toast(msg,type='success'){
   const el=document.createElement('div');
@@ -1193,6 +1206,113 @@ const Pages = {
         </div>
         ${C.footer()}
       </main>
+  liveTrackingView(token){
+    const booking=DB.bookings.find(b=>b.trackingToken===token||b.id===token);
+    const shipment=booking?DB.getShipment(booking.shipmentId):null;
+    const truck=booking?DB.getTruck(booking.truckId):null;
+    const history=booking?DB.historyByBooking(booking.id):[];
+    const origin=shipment?shipment.origin:'Mumbai';
+    const dest=shipment?shipment.destination:'Delhi';
+    const originCoords=CITY_COORDS[origin]||{lat:19.0760,lng:72.8777};
+    const destCoords=CITY_COORDS[dest]||{lat:28.7041,lng:77.1025};
+    const currentLat=(booking&&booking.currentLat)?booking.currentLat:((originCoords.lat+destCoords.lat)/2);
+    const currentLng=(booking&&booking.currentLng)?booking.currentLng:((originCoords.lng+destCoords.lng)/2);
+    const locationName=(booking&&booking.currentLocationName)?booking.currentLocationName:(origin+' to '+dest+' Corridor');
+
+    setTimeout(()=>{
+      if(window.google&&window.google.maps){
+        const mapContainer=document.getElementById('live-google-map');
+        if(mapContainer){
+          const map=new google.maps.Map(mapContainer,{
+            center:{lat:currentLat,lng:currentLng},
+            zoom:6,
+            mapTypeId:'roadmap'
+          });
+          new google.maps.Marker({
+            position:originCoords,
+            map:map,
+            title:'Pickup: '+origin,
+            icon:'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
+          });
+          new google.maps.Marker({
+            position:destCoords,
+            map:map,
+            title:'Destination: '+dest,
+            icon:'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
+          });
+          new google.maps.Marker({
+            position:{lat:currentLat,lng:currentLng},
+            map:map,
+            title:'Truck Live GPS Spot: '+locationName,
+            icon:'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+          });
+          const routePath=new google.maps.Polyline({
+            path:[originCoords,{lat:currentLat,lng:currentLng},destCoords],
+            geodesic:true,
+            strokeColor:'#041627',
+            strokeOpacity:0.8,
+            strokeWeight:4
+          });
+          routePath.setMap(map);
+        }
+      }
+    },100);
+
+    return `<div class="flex flex-col min-h-screen bg-surface">
+      <header class="bg-surface border-b border-outline-variant flex justify-between items-center px-margin-desktop h-16 sticky top-0 z-50">
+        <div class="flex items-center gap-md">
+          <a href="#/" class="text-headline-md font-bold text-primary">ISTN Live Track</a>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-tertiary-fixed text-on-tertiary-fixed border border-on-tertiary-fixed-variant">
+            <span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span> LIVE VEHICLE FEED
+          </span>
+        </div>
+        <button onclick="App.copyTrackingLink('${token}')" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container font-bold flex items-center gap-xs">
+          <span class="icon text-[18px]">share</span> Share Live Tracking Link
+        </button>
+      </header>
+      <main class="flex-1 max-w-5xl mx-auto w-full p-margin-mobile md:p-margin-desktop fade-in">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-lg">
+            <div>
+              <h1 class="text-display-lg text-primary font-bold mb-xs">${U.escHtml(origin)} → ${U.escHtml(dest)}</h1>
+              <p class="text-body-md text-on-surface-variant flex items-center gap-xs">
+                <span class="icon text-primary text-sm">my_location</span>
+                Current GPS Location: <strong class="text-primary">${U.escHtml(locationName)}</strong>
+              </p>
+            </div>
+            <div>${C.statusPill(booking?booking.status:'in_transit')}</div>
+          </div>
+          ${booking?C.stepper(booking.status):''}
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md mb-lg">
+          <h2 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm">
+            <span class="icon text-secondary-container">map</span> Live GPS Vehicle Map
+          </h2>
+          <div id="live-google-map" class="w-full h-[450px] rounded border border-outline-variant bg-surface-container"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-lg mb-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+            <h3 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm"><span class="icon text-secondary-container">inventory</span> Shipment Details</h3>
+            ${shipment?`<div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between"><span class="text-on-surface-variant">Origin:</span><span class="font-bold">${U.escHtml(shipment.origin)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Destination:</span><span class="font-bold">${U.escHtml(shipment.destination)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Cargo Type:</span><span>${U.escHtml(shipment.cargoType)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight} Metric Tons</span></div>
+            </div>`:'<p class="text-on-surface-variant">Verified Cargo Shipment</p>'}
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+            <h3 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm"><span class="icon text-secondary-container">local_shipping</span> Transport Vehicle</h3>
+            ${truck?`<div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between"><span class="text-on-surface-variant">Vehicle:</span><span class="font-mono font-bold">${U.escHtml(truck.truckNumber)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Capacity:</span><span class="font-mono">${truck.capacity} Metric Tons</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Assigned Route:</span><span>${U.escHtml(truck.routeOrigin)} → ${U.escHtml(truck.routeDestination)}</span></div>
+            </div>`:'<p class="text-on-surface-variant">Verified Transport Vehicle</p>'}
+          </div>
+        </div>
+      </main>
+      ${C.footer()}
     </div>`;
   },
 
@@ -1427,10 +1547,45 @@ const App = {
   },
   updateStatus(bookingId,newStatus){
     DB.updateBooking(bookingId,{status:newStatus});
-    DB.addHistory({id:U.id(),bookingId,status:newStatus,notes:'Progressed to '+STATUS_LABELS[newStatus],timestamp:new Date().toISOString()});
     const booking=DB.getBooking(bookingId);
-    if(booking) DB.updateShipment(booking.shipmentId,{status:newStatus});
+    if(booking){
+      if(['picked_up','in_transit'].includes(newStatus)&&!booking.trackingToken){
+        booking.trackingToken='track_'+Math.random().toString(36).substr(2,9)+Date.now().toString(36);
+        DB.updateBooking(bookingId,booking);
+      }
+      DB.updateShipment(booking.shipmentId,{status:newStatus});
+    }
+    DB.addHistory({id:U.id(),bookingId,status:newStatus,notes:'Progressed to '+STATUS_LABELS[newStatus],timestamp:new Date().toISOString()});
     toast('Status updated to '+STATUS_LABELS[newStatus]+'!');
+    Router.render();
+  },
+  copyTrackingLink(trackingToken){
+    const url=window.location.origin+window.location.pathname+'#/track/'+trackingToken;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(()=>toast('Live tracking link copied! Share with receiver.')).catch(()=>prompt('Share tracking link:',url));
+    }else{
+      prompt('Share tracking link:',url);
+    }
+  },
+  updateGpsLocation(bookingId){
+    const booking=DB.getBooking(bookingId);
+    if(!booking) return;
+    const shipment=DB.getShipment(booking.shipmentId);
+    const locName=prompt('Enter Current Vehicle Location / Landmark:','NH48 near Toll Plaza');
+    if(!locName) return;
+    const defaultCoords=CITY_COORDS[shipment?shipment.origin:'Mumbai']||{lat:19.0760,lng:72.8777};
+    const lat=parseFloat(prompt('Enter Latitude:',defaultCoords.lat))||defaultCoords.lat;
+    const lng=parseFloat(prompt('Enter Longitude:',defaultCoords.lng))||defaultCoords.lng;
+    if(!booking.trackingToken){
+      booking.trackingToken='track_'+Math.random().toString(36).substr(2,9)+Date.now().toString(36);
+    }
+    booking.currentLat=lat;
+    booking.currentLng=lng;
+    booking.currentLocationName=locName;
+    booking.lastUpdatedGps=new Date().toISOString();
+    DB.updateBooking(bookingId,booking);
+    DB.addHistory({id:U.id(),bookingId:booking.id,status:booking.status,notes:'GPS Location Updated: '+locName,timestamp:new Date().toISOString()});
+    toast('Live GPS location updated!');
     Router.render();
   },
   viewShipment(shipmentId){
@@ -1461,6 +1616,7 @@ const Router = {
     else if(route==='#/transporter/fleet') html=Pages.fleetView('transporter');
     else if(route==='#/transporter/matches') html=Pages.matchesView('transporter');
     else if(route==='#/transporter/analytics') html=Pages.analyticsView('transporter');
+    else if(route.startsWith('#/track/')){const token=route.replace('#/track/','');html=Pages.liveTrackingView(token);}
     else if(route.startsWith('#/booking/')){const id=route.replace('#/booking/','');html=Pages.bookingDetail(id);}
     else if(route.startsWith('#/shipment/')){const id=route.replace('#/shipment/','');html=Pages.shipmentDetail(id);}
     else if(route==='#/admin') html=Pages.admin();

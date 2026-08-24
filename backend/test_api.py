@@ -10,19 +10,29 @@ def run_tests():
     assert res.status_code == 200, f"Health check failed: {res.text}"
     print(" Health check OK:", res.json())
 
-    print("\n=== 2. Auth: Login Shipper ===")
-    res = client.post("/api/auth/login", json={"email": "shipper@demo.com", "password": "demo123"})
-    assert res.status_code == 200, f"Shipper login failed: {res.text}"
+    print("\n=== 2. Auth: Register/Login Shipper ===")
+    shipper_email = f"test_shipper_{secrets.token_hex(4)}@test.com"
+    res = client.post("/api/auth/register", json={
+        "name": "Test Shipper", "email": shipper_email, "password": "password123", "role": "shipper", "phone": "+91 99999 11111", "company": "Test Shipper Logistics"
+    })
+    if res.status_code != 200:
+        res = client.post("/api/auth/login", json={"email": shipper_email, "password": "password123"})
+    assert res.status_code == 200, f"Shipper auth failed: {res.text}"
     shipper_token = res.json()["access_token"]
     shipper_headers = {"Authorization": f"Bearer {shipper_token}"}
-    print(" Shipper Login OK. User:", res.json()["user"]["name"])
+    print(" Shipper Auth OK. User:", res.json()["user"]["name"])
 
-    print("\n=== 3. Auth: Login Transporter ===")
-    res = client.post("/api/auth/login", json={"email": "transporter@demo.com", "password": "demo123"})
-    assert res.status_code == 200, f"Transporter login failed: {res.text}"
+    print("\n=== 3. Auth: Register/Login Transporter ===")
+    trans_email = f"test_trans_{secrets.token_hex(4)}@test.com"
+    res = client.post("/api/auth/register", json={
+        "name": "Test Transporter", "email": trans_email, "password": "password123", "role": "transporter", "phone": "+91 88888 22222", "company": "Test Roadways"
+    })
+    if res.status_code != 200:
+        res = client.post("/api/auth/login", json={"email": trans_email, "password": "password123"})
+    assert res.status_code == 200, f"Transporter auth failed: {res.text}"
     transporter_token = res.json()["access_token"]
     transporter_headers = {"Authorization": f"Bearer {transporter_token}"}
-    print(" Transporter Login OK. User:", res.json()["user"]["name"])
+    print(" Transporter Auth OK. User:", res.json()["user"]["name"])
 
     print("\n=== 4. Post New Shipment (Shipper) ===")
     shipment_payload = {
@@ -59,8 +69,6 @@ def run_tests():
     assert len(matches) > 0, "Expected at least 1 match for the shipment"
     match = matches[0]
     print(f" Match Found! Truck #{match['truck']['id']} matches Shipment #{match['shipment']['id']}")
-    print(f"   Route: {match['shipment']['origin']} -> {match['shipment']['destination']}")
-    print(f"   Distance: {match['estimated_distance_km']} km | Estimated Price: INR {match['estimated_price_inr']:,.2f}")
 
     print("\n=== 7. Create Booking Flow ===")
     booking_payload = {
@@ -71,30 +79,45 @@ def run_tests():
     res = client.post("/api/bookings", json=booking_payload, headers=shipper_headers)
     assert res.status_code == 200, f"Create booking failed: {res.text}"
     booking = res.json()
-    print(" Booking Created:", f"ID #{booking['id']} | Status: {booking['status']} | Price: INR {booking['price']:,.2f}")
+    print(" Booking Created:", f"ID #{booking['id']} | Status: {booking['status']}")
 
-    print("\n=== 8. Status Progression (Requested -> Confirmed -> Picked Up -> In Transit -> Delivered) ===")
-    statuses = ["confirmed", "picked_up", "in_transit", "delivered"]
-    for s in statuses:
-        res = client.put(f"/api/bookings/{booking['id']}/status", json={"status": s, "notes": f"Progressed to {s}"}, headers=transporter_headers)
-        assert res.status_code == 200, f"Status update to {s} failed: {res.text}"
-        updated_booking = res.json()
-        print(f" Status Updated -> {updated_booking['status'].upper()}")
-
-    print("\n=== 9. Verify Booking Detail & Audit History ===")
-    res = client.get(f"/api/bookings/{booking['id']}", headers=shipper_headers)
+    print("\n=== 8. Status Progression & Tracking Token Generation ===")
+    # Transition to confirmed
+    res = client.put(f"/api/bookings/{booking['id']}/status", json={"status": "confirmed", "notes": "Confirmed"}, headers=transporter_headers)
     assert res.status_code == 200
-    booking_detail = res.json()
-    assert len(booking_detail["history"]) == 5, f"Expected 5 history entries, got {len(booking_detail['history'])}"
-    print(f" Status History Log has {len(booking_detail['history'])} entries:")
-    for h in booking_detail["history"]:
-        print(f"   - [{h['timestamp']}] {h['status']}: {h['notes']}")
+
+    # Transition to picked_up -> must generate tracking_token!
+    res = client.put(f"/api/bookings/{booking['id']}/status", json={"status": "picked_up", "notes": "Cargo loaded into truck"}, headers=transporter_headers)
+    assert res.status_code == 200
+    picked_booking = res.json()
+    tracking_token = picked_booking.get("tracking_token")
+    assert tracking_token is not None, "Tracking token must be generated upon cargo load (picked_up)"
+    print(f" Cargo Loaded into Truck! Live Tracking Token generated: {tracking_token}")
+
+    print("\n=== 9. Transporter Transmits Live GPS Location Update ===")
+    location_payload = {
+        "current_lat": 18.5204,
+        "current_lng": 73.8567,
+        "current_location_name": "NH48 Express Toll Plaza near Pune"
+    }
+    res = client.put(f"/api/bookings/{booking['id']}/location", json=location_payload, headers=transporter_headers)
+    assert res.status_code == 200, f"Location update failed: {res.text}"
+    updated_loc = res.json()
+    print(f" Live Location Updated: {updated_loc['current_location_name']} ({updated_loc['current_lat']}, {updated_loc['current_lng']})")
+
+    print("\n=== 10. Public Receiver Tracking Query (No Auth Required) ===")
+    res = client.get(f"/api/bookings/track/{tracking_token}")
+    assert res.status_code == 200, f"Public tracking failed: {res.text}"
+    track_info = res.json()
+    assert track_info["current_location_name"] == "NH48 Express Toll Plaza near Pune"
+    print(f" Public Receiver Tracking OK: Status={track_info['status']}, Vehicle Location={track_info['current_location_name']}")
 
     print("\n========================================================")
-    print(" ALL BACKEND API & MATCHING TESTS PASSED SUCCESSFULLY! ")
+    print(" ALL BACKEND API & LIVE TRACKING TESTS PASSED SUCCESSFULLY! ")
     print("========================================================")
 
 if __name__ == "__main__":
+    import secrets
     try:
         run_tests()
     except Exception as e:

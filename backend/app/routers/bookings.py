@@ -1,9 +1,11 @@
+import secrets
+import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from ..database import get_db
 from ..models import Booking, Shipment, Truck, StatusHistory, User
-from ..schemas import BookingCreate, BookingResponse, StatusUpdate
+from ..schemas import BookingCreate, BookingResponse, StatusUpdate, LocationUpdate, TrackingResponse
 from ..auth import get_current_user
 from ..matching import calculate_estimated_price
 
@@ -77,6 +79,16 @@ def get_my_bookings(
     else:  # transporter
         return db.query(Booking).join(Truck).filter(Truck.transporter_id == current_user.id).order_by(Booking.created_at.desc()).all()
 
+@router.get("/track/{token}", response_model=TrackingResponse)
+def get_public_tracking(
+    token: str,
+    db: Session = Depends(get_db)
+):
+    booking = db.query(Booking).filter(Booking.tracking_token == token).first()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tracking link invalid or expired")
+    return booking
+
 @router.get("/{booking_id}", response_model=BookingResponse)
 def get_booking(
     booking_id: int,
@@ -106,6 +118,10 @@ def update_booking_status(
             detail=f"Invalid status. Must be one of: {', '.join(VALID_STATUSES)}"
         )
 
+    # Generate tracking token automatically when cargo is loaded into truck
+    if new_status in ["picked_up", "in_transit"] and not booking.tracking_token:
+        booking.tracking_token = secrets.token_hex(16)
+
     booking.status = new_status
     if booking.shipment:
         booking.shipment.status = new_status
@@ -114,6 +130,38 @@ def update_booking_status(
         booking_id=booking.id,
         status=new_status,
         notes=status_in.notes or f"Status updated by {current_user.name}"
+    )
+    db.add(history_entry)
+    db.commit()
+    db.refresh(booking)
+
+    return booking
+
+@router.put("/{booking_id}/location", response_model=BookingResponse)
+def update_booking_location(
+    booking_id: int,
+    location_in: LocationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    booking = db.query(Booking).filter(Booking.id == booking_id).first()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+
+    # Ensure tracking token is set
+    if not booking.tracking_token:
+        booking.tracking_token = secrets.token_hex(16)
+
+    booking.current_lat = location_in.current_lat
+    booking.current_lng = location_in.current_lng
+    booking.current_location_name = location_in.current_location_name
+    booking.last_updated_gps = datetime.datetime.utcnow()
+
+    # Log location update in status history
+    history_entry = StatusHistory(
+        booking_id=booking.id,
+        status=booking.status,
+        notes=f"GPS Location Updated: {location_in.current_location_name or f'{location_in.current_lat:.4f}, {location_in.current_lng:.4f}'}"
     )
     db.add(history_entry)
     db.commit()
