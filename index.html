@@ -296,6 +296,10 @@ const TELANGANA_PLACES = [
   { name: "Kothagudem, Telangana", lat: 17.5524, lng: 80.6175, region: "Telangana" },
   { name: "Sircilla, Telangana", lat: 18.3881, lng: 78.8358, region: "Telangana" },
   { name: "Bhongir, Telangana", lat: 17.5113, lng: 78.8874, region: "Telangana" },
+  { name: "Bhadrachalam, Telangana", lat: 17.6700, lng: 80.8900, region: "Telangana" },
+  { name: "Banswada, Telangana", lat: 18.3800, lng: 77.8800, region: "Telangana" },
+  { name: "Bhainsa, Telangana", lat: 19.1000, lng: 77.9600, region: "Telangana" },
+  { name: "Bellampalli, Telangana", lat: 19.0500, lng: 79.4900, region: "Telangana" },
   { name: "Gadwal, Telangana", lat: 16.2333, lng: 77.8000, region: "Telangana" },
   { name: "Armoor, Telangana", lat: 18.7900, lng: 78.2900, region: "Telangana" },
   { name: "Bodhan, Telangana", lat: 18.6600, lng: 77.8900, region: "Telangana" },
@@ -326,6 +330,11 @@ const TELANGANA_PLACES = [
   { name: "Ahmedabad, Gujarat", lat: 23.0225, lng: 72.5714, region: "India Hub" },
   { name: "Jaipur, Rajasthan", lat: 26.9124, lng: 75.7873, region: "India Hub" },
   { name: "Lucknow, Uttar Pradesh", lat: 26.8467, lng: 80.9462, region: "India Hub" },
+  { name: "Bhopal, Madhya Pradesh", lat: 23.2599, lng: 77.4126, region: "India Hub" },
+  { name: "Bhubaneswar, Odisha", lat: 20.2961, lng: 85.8245, region: "India Hub" },
+  { name: "Bhavnagar, Gujarat", lat: 21.7645, lng: 72.1519, region: "India Hub" },
+  { name: "Bhiwandi, Maharashtra", lat: 19.2813, lng: 73.0483, region: "India Hub" },
+  { name: "Bhilai, Chhattisgarh", lat: 21.1938, lng: 81.3509, region: "India Hub" },
   { name: "Visakhapatnam, Andhra Pradesh", lat: 17.6868, lng: 83.2185, region: "India Hub" },
   { name: "Vijayawada, Andhra Pradesh", lat: 16.5062, lng: 80.6480, region: "India Hub" }
 ];
@@ -363,28 +372,43 @@ function initPlacesAutocomplete(inputId){
           if(status === google.maps.places.PlacesServiceStatus.OK && predictions && predictions.length > 0){
             const liveMatches = predictions.map(pred => ({
               name: pred.description,
-              lat: 17.3850, // Default fallback lat/lng until geocoded
+              lat: 17.3850,
               lng: 78.4867,
               region: "Live Place"
             }));
-            // Combine live predictions with local matches
             const combined = [...liveMatches, ...matches];
-            displayDropdown(combined);
+            displayDropdown(combined, query);
             return;
           }
-          displayDropdown(matches);
+          displayDropdown(matches, query);
         });
         return;
       } catch(e) { /* fallback to local */ }
     }
 
-    displayDropdown(matches);
+    displayDropdown(matches, query);
   }
 
-  function displayDropdown(list){
+  function displayDropdown(list, currentQuery){
     if(!list || list.length === 0){
-      dropdown.innerHTML = `<div class="p-sm text-on-surface-variant text-body-sm italic">Custom place accepted — type complete place name.</div>`;
+      const customTitle = currentQuery ? (currentQuery.charAt(0).toUpperCase() + currentQuery.slice(1)) : 'Custom Location';
+      dropdown.innerHTML = `
+        <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant" data-name="${U.escHtml(customTitle)}" data-lat="17.3850" data-lng="78.4867">
+          <div class="flex items-center gap-sm">
+            <span class="icon text-primary text-sm">location_on</span>
+            <span class="text-body-md font-medium text-primary">${U.escHtml(customTitle)}</span>
+          </div>
+          <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-bold">Use Location</span>
+        </div>
+      `;
       dropdown.classList.remove('hidden');
+      dropdown.querySelectorAll('[data-name]').forEach(item => {
+        item.addEventListener('click', (e) => {
+          input.value = item.dataset.name;
+          CITY_COORDS[item.dataset.name] = { lat: 17.3850, lng: 78.4867 };
+          dropdown.classList.add('hidden');
+        });
+      });
       return;
     }
 
@@ -412,7 +436,6 @@ function initPlacesAutocomplete(inputId){
     dropdown.querySelectorAll('[data-name]').forEach(item => {
       item.addEventListener('click', (e) => {
         const fullPlace = item.dataset.name;
-        // Keep clean place name (e.g. "Kukatpally, Hyderabad" or "Warangal")
         const placeName = fullPlace.split(',')[0].trim() + (fullPlace.includes(',') ? ', ' + fullPlace.split(',')[1].trim() : '');
         input.value = placeName;
         const lat = parseFloat(item.dataset.lat);
