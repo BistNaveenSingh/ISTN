@@ -824,16 +824,10 @@ const Pages = {
     const matches=Match.allMatchesForShipper(user.id);
 
     // Stats
-    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-4 gap-md">
+    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
       ${C.statCard('Active Shipments',activeShipments.length,'local_shipping',activeShipments.length>0?'+'+activeShipments.length+' active':'')}
       ${C.statCard('Pending Bookings',pendingBookings,'swap_horiz',pendingBookings>0?'Require action':'','text-secondary')}
       ${C.statCard('Delivered',deliveredCount,'check_circle',deliveredCount>0?deliveredCount+' total':'')}
-      <div class="bg-primary-container border border-primary-container rounded-lg p-md flex flex-col justify-center items-center text-center">
-        <span class="icon text-primary-fixed mb-sm text-[32px]">add_box</span>
-        <h3 class="text-headline-md text-on-primary font-bold mb-xs">New Shipment</h3>
-        <p class="text-body-sm text-on-primary-container mb-md">Initiate a new transport request.</p>
-        <button onclick="App.nav('#/shipper/post')" class="bg-secondary-container text-on-secondary-container font-mono text-label-md py-sm px-lg rounded hover:opacity-90 transition-opacity w-full border border-[#e57d00]">Post Shipment</button>
-      </div>
     </div>`;
 
     // Active Shipments Table
