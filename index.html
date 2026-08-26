@@ -1471,7 +1471,14 @@ const Pages = {
         ${C.topbar('Booking Detail','#'+bookingId.slice(-6).toUpperCase())}
         <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
           <div class="max-w-4xl mx-auto">
-            <div class="flex items-center gap-sm mb-lg"><button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button><h1 class="text-headline-lg text-primary font-bold">Booking #${bookingId.slice(-6).toUpperCase()}</h1>${C.statusPill(booking.status)}</div>
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-lg">
+              <div class="flex items-center gap-sm">
+                <button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button>
+                <h1 class="text-headline-lg text-primary font-bold">Booking #${bookingId.slice(-6).toUpperCase()}</h1>
+                ${C.statusPill(booking.status)}
+              </div>
+              ${booking.trackingToken ? `<a href="#/track/${booking.trackingToken}" target="_blank" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container transition-colors flex items-center gap-xs font-bold shadow-sm"><span class="icon text-[18px]">location_on</span> View ${booking.status==='delivered'?'Completed Tracking Map':'Live Tracking Map'}</a>` : ''}
+            </div>
             <!-- Status Stepper -->
             <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
               <h2 class="text-headline-md text-primary mb-lg font-bold">Delivery Progress</h2>
@@ -1535,9 +1542,10 @@ const Pages = {
     const dest=shipment?shipment.destination:'Delhi';
     const originCoords=CITY_COORDS[origin]||{lat:19.0760,lng:72.8777};
     const destCoords=CITY_COORDS[dest]||{lat:28.7041,lng:77.1025};
-    const currentLat=(booking&&booking.currentLat)?booking.currentLat:((originCoords.lat+destCoords.lat)/2);
-    const currentLng=(booking&&booking.currentLng)?booking.currentLng:((originCoords.lng+destCoords.lng)/2);
-    const locationName=(booking&&booking.currentLocationName)?booking.currentLocationName:(origin+' to '+dest+' Corridor');
+    const isDelivered = booking && booking.status === 'delivered';
+    const currentLat = isDelivered ? destCoords.lat : ((booking&&booking.currentLat)?booking.currentLat:((originCoords.lat+destCoords.lat)/2));
+    const currentLng = isDelivered ? destCoords.lng : ((booking&&booking.currentLng)?booking.currentLng:((originCoords.lng+destCoords.lng)/2));
+    const locationName = isDelivered ? ('Delivered at Destination: ' + dest) : ((booking&&booking.currentLocationName)?booking.currentLocationName:(origin+' to '+dest+' Corridor'));
 
     setTimeout(()=>{
       if(window.google&&window.google.maps){
@@ -1557,15 +1565,17 @@ const Pages = {
           new google.maps.Marker({
             position:destCoords,
             map:map,
-            title:'Destination: '+dest,
+            title: isDelivered ? 'Delivered Destination: '+dest : 'Destination: '+dest,
             icon:'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
           });
-          new google.maps.Marker({
-            position:{lat:currentLat,lng:currentLng},
-            map:map,
-            title:'Truck Live GPS Spot: '+locationName,
-            icon:'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
-          });
+          if(!isDelivered){
+            new google.maps.Marker({
+              position:{lat:currentLat,lng:currentLng},
+              map:map,
+              title:'Truck Live GPS Spot: '+locationName,
+              icon:'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+            });
+          }
           const routePath=new google.maps.Polyline({
             path:[originCoords,{lat:currentLat,lng:currentLng},destCoords],
             geodesic:true,
@@ -1578,26 +1588,39 @@ const Pages = {
       }
     },100);
 
+    const statusBadgeHtml = isDelivered
+      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary text-on-primary border border-primary"><span class="icon text-xs">task_alt</span> DELIVERED & COMPLETED</span>`
+      : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-tertiary-fixed text-on-tertiary-fixed border border-on-tertiary-fixed-variant"><span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span> LIVE VEHICLE FEED</span>`;
+
+    const deliveredBannerHtml = isDelivered
+      ? `<div class="bg-primary-container p-md rounded-lg mb-lg border border-primary-fixed-dim flex items-center gap-md">
+          <span class="icon text-primary text-3xl">task_alt</span>
+          <div>
+            <h2 class="text-headline-md text-primary font-bold">Shipment Delivered & Completed</h2>
+            <p class="text-body-sm text-on-primary-container">This shipment has completed all logistics stages. Full GPS trail and audit history are permanently preserved below.</p>
+          </div>
+        </div>`
+      : '';
+
     return `<div class="flex flex-col min-h-screen bg-surface">
       <header class="bg-surface border-b border-outline-variant flex justify-between items-center px-margin-desktop h-16 sticky top-0 z-50">
         <div class="flex items-center gap-md">
-          <a href="#/" class="text-headline-md font-bold text-primary">ISTN Live Track</a>
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-tertiary-fixed text-on-tertiary-fixed border border-on-tertiary-fixed-variant">
-            <span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span> LIVE VEHICLE FEED
-          </span>
+          <a href="#/" class="text-headline-md font-bold text-primary">ISTN Tracking Hub</a>
+          ${statusBadgeHtml}
         </div>
         <button onclick="App.copyTrackingLink('${token}')" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container font-bold flex items-center gap-xs">
-          <span class="icon text-[18px]">share</span> Share Live Tracking Link
+          <span class="icon text-[18px]">share</span> Share Link
         </button>
       </header>
       <main class="flex-1 max-w-5xl mx-auto w-full p-margin-mobile md:p-margin-desktop fade-in">
+        ${deliveredBannerHtml}
         <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-lg">
             <div>
               <h1 class="text-display-lg text-primary font-bold mb-xs">${U.escHtml(origin)} → ${U.escHtml(dest)}</h1>
               <p class="text-body-md text-on-surface-variant flex items-center gap-xs">
                 <span class="icon text-primary text-sm">my_location</span>
-                Current GPS Location: <strong class="text-primary">${U.escHtml(locationName)}</strong>
+                ${isDelivered?'Final Status':'Current GPS Location'}: <strong class="text-primary">${U.escHtml(locationName)}</strong>
               </p>
             </div>
             <div>${C.statusPill(booking?booking.status:'in_transit')}</div>
