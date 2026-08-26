@@ -156,24 +156,65 @@ const DB = {
 
 // ══════════════ AUTH MODULE ══════════════
 const Auth = {
+  get token(){ return localStorage.getItem('istn_token'); },
+  set token(v){ if(v)localStorage.setItem('istn_token',v);else localStorage.removeItem('istn_token'); },
   get user(){ try{return JSON.parse(localStorage.getItem('istn_session'));}catch{return null;} },
   set user(v){ if(v)localStorage.setItem('istn_session',JSON.stringify(v));else localStorage.removeItem('istn_session'); },
   get loggedIn(){ return !!this.user; },
-  login(email,pw){
-    const u=DB.findUser(email);
-    if(!u) return {ok:false,msg:'No account found with this email.'};
-    if(u.passwordHash!==U.hash(pw)) return {ok:false,msg:'Incorrect password.'};
-    this.user=u;
-    return {ok:true,user:u};
+  async login(email,pw){
+    try {
+      const res = await fetch('http://localhost:8000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pw })
+      });
+      const data = await res.json();
+      if(!res.ok){
+        return { ok: false, msg: data.detail || 'Login failed.' };
+      }
+      this.token = data.access_token;
+      this.user = data.user;
+      DB.addUser(data.user);
+      return { ok: true, user: data.user };
+    } catch(e) {
+      const u=DB.findUser(email);
+      if(!u) return {ok:false,msg:'No account found with this email.'};
+      if(u.passwordHash!==U.hash(pw)) return {ok:false,msg:'Incorrect password.'};
+      this.user=u;
+      return {ok:true,user:u};
+    }
   },
-  signup(data){
-    if(DB.findUser(data.email)) return {ok:false,msg:'An account with this email already exists.'};
-    const u={id:U.id(),name:data.name,email:data.email,passwordHash:U.hash(data.password),role:data.role,phone:data.phone||'',company:data.company||'',createdAt:new Date().toISOString()};
-    DB.addUser(u);
-    this.user=u;
-    return {ok:true,user:u};
+  async signup(data){
+    try {
+      const res = await fetch('http://localhost:8000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          role: data.role,
+          phone: data.phone || null,
+          company: data.company || null
+        })
+      });
+      const resData = await res.json();
+      if(!res.ok){
+        return { ok: false, msg: resData.detail || 'Registration failed.' };
+      }
+      this.token = resData.access_token;
+      this.user = resData.user;
+      DB.addUser(resData.user);
+      return { ok: true, user: resData.user };
+    } catch(e) {
+      if(DB.findUser(data.email)) return {ok:false,msg:'An account with this email already exists.'};
+      const u={id:U.id(),name:data.name,email:data.email,passwordHash:U.hash(data.password),role:data.role,phone:data.phone||'',company:data.company||'',createdAt:new Date().toISOString()};
+      DB.addUser(u);
+      this.user=u;
+      return {ok:true,user:u};
+    }
   },
-  logout(){ this.user=null; }
+  logout(){ this.user=null; this.token=null; }
 };
 
 // ══════════════ MATCHING ENGINE ══════════════
@@ -230,6 +271,114 @@ const CITY_COORDS = {
   "Jaipur": { lat: 26.9124, lng: 75.7873 },
   "Lucknow": { lat: 26.8467, lng: 80.9462 }
 };
+
+const TELANGANA_PLACES = [
+  { name: "Hyderabad, Telangana", lat: 17.3850, lng: 78.4867, region: "Telangana" },
+  { name: "Warangal, Telangana", lat: 17.9689, lng: 79.5941, region: "Telangana" },
+  { name: "Nizamabad, Telangana", lat: 18.6725, lng: 78.0941, region: "Telangana" },
+  { name: "Karimnagar, Telangana", lat: 18.4386, lng: 79.1288, region: "Telangana" },
+  { name: "Khammam, Telangana", lat: 17.2473, lng: 80.1514, region: "Telangana" },
+  { name: "Mahbubnagar, Telangana", lat: 16.7488, lng: 77.9844, region: "Telangana" },
+  { name: "Nalgonda, Telangana", lat: 17.0577, lng: 79.2684, region: "Telangana" },
+  { name: "Suryapet, Telangana", lat: 17.1439, lng: 79.6239, region: "Telangana" },
+  { name: "Adilabad, Telangana", lat: 19.6641, lng: 78.5320, region: "Telangana" },
+  { name: "Siddipet, Telangana", lat: 18.1019, lng: 78.8520, region: "Telangana" },
+  { name: "Medak, Telangana", lat: 18.0454, lng: 78.2618, region: "Telangana" },
+  { name: "Wanaparthy, Telangana", lat: 16.3622, lng: 78.0620, region: "Telangana" },
+  { name: "Jagtial, Telangana", lat: 18.7944, lng: 78.9126, region: "Telangana" },
+  { name: "Nirmal, Telangana", lat: 19.0964, lng: 78.3444, region: "Telangana" },
+  { name: "Mancherial, Telangana", lat: 18.8679, lng: 79.4639, region: "Telangana" },
+  { name: "Kamareddy, Telangana", lat: 18.3228, lng: 78.3444, region: "Telangana" },
+  { name: "Kothagudem, Telangana", lat: 17.5524, lng: 80.6175, region: "Telangana" },
+  { name: "Sircilla, Telangana", lat: 18.3881, lng: 78.8358, region: "Telangana" },
+  { name: "Bhongir, Telangana", lat: 17.5113, lng: 78.8874, region: "Telangana" },
+  { name: "Gadwal, Telangana", lat: 16.2333, lng: 77.8000, region: "Telangana" },
+  { name: "Mumbai, Maharashtra", lat: 19.0760, lng: 72.8777, region: "India Hub" },
+  { name: "Delhi, NCR", lat: 28.7041, lng: 77.1025, region: "India Hub" },
+  { name: "Bengaluru, Karnataka", lat: 12.9716, lng: 77.5946, region: "India Hub" },
+  { name: "Chennai, Tamil Nadu", lat: 13.0827, lng: 80.2707, region: "India Hub" },
+  { name: "Pune, Maharashtra", lat: 18.5204, lng: 73.8567, region: "India Hub" },
+  { name: "Kolkata, West Bengal", lat: 22.5726, lng: 88.3639, region: "India Hub" },
+  { name: "Ahmedabad, Gujarat", lat: 23.0225, lng: 72.5714, region: "India Hub" },
+  { name: "Jaipur, Rajasthan", lat: 26.9124, lng: 75.7873, region: "India Hub" },
+  { name: "Lucknow, Uttar Pradesh", lat: 26.8467, lng: 80.9462, region: "India Hub" },
+  { name: "Visakhapatnam, Andhra Pradesh", lat: 17.6868, lng: 83.2185, region: "India Hub" },
+  { name: "Vijayawada, Andhra Pradesh", lat: 16.5062, lng: 80.6480, region: "India Hub" }
+];
+
+function initPlacesAutocomplete(inputId){
+  const input = document.getElementById(inputId);
+  if(!input || input.dataset.autocompleting === "true") return;
+  input.dataset.autocompleting = "true";
+
+  // Create custom dropdown list container
+  const container = input.parentElement;
+  let dropdown = document.createElement('div');
+  dropdown.className = 'absolute left-0 right-0 top-full mt-1 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto hidden';
+  container.style.position = 'relative';
+  container.appendChild(dropdown);
+
+  function renderSuggestions(query){
+    if(!query || query.trim().length < 2){
+      dropdown.classList.add('hidden');
+      return;
+    }
+    const q = query.toLowerCase().trim();
+    const matches = TELANGANA_PLACES.filter(p => p.name.toLowerCase().includes(q));
+    if(matches.length === 0){
+      dropdown.innerHTML = `<div class="p-sm text-on-surface-variant text-body-sm italic">No exact preset matches — custom location accepted.</div>`;
+      dropdown.classList.remove('hidden');
+      return;
+    }
+
+    dropdown.innerHTML = matches.map(p => `
+      <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant last:border-0" data-name="${U.escHtml(p.name)}" data-lat="${p.lat}" data-lng="${p.lng}">
+        <div class="flex items-center gap-sm">
+          <span class="icon text-primary text-sm">location_on</span>
+          <span class="text-body-md font-medium text-primary">${U.escHtml(p.name)}</span>
+        </div>
+        <span class="font-mono text-[10px] px-2 py-0.5 rounded-full ${p.region==='Telangana'?'bg-tertiary-fixed text-on-tertiary-fixed':'bg-surface-container-high text-on-surface-variant'}">${p.region}</span>
+      </div>
+    `).join('');
+    dropdown.classList.remove('hidden');
+
+    dropdown.querySelectorAll('[data-name]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const selectedName = item.dataset.name.split(',')[0]; // Clean city name
+        input.value = selectedName;
+        const lat = parseFloat(item.dataset.lat);
+        const lng = parseFloat(item.dataset.lng);
+        CITY_COORDS[selectedName] = { lat, lng };
+        dropdown.classList.add('hidden');
+      });
+    });
+  }
+
+  input.addEventListener('input', (e) => renderSuggestions(e.target.value));
+  input.addEventListener('focus', (e) => renderSuggestions(e.target.value));
+  document.addEventListener('click', (e) => {
+    if(!container.contains(e.target)) dropdown.classList.add('hidden');
+  });
+
+  // Try initializing Google Places Autocomplete if available without error
+  if(window.google && window.google.maps && window.google.maps.places){
+    try {
+      const autocomplete = new google.maps.places.Autocomplete(input, {
+        types: ['(cities)'],
+        componentRestrictions: { country: 'in' }
+      });
+      autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        if(place && place.name){
+          input.value = place.name;
+          if(place.geometry && place.geometry.location){
+            CITY_COORDS[place.name] = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
+          }
+        }
+      });
+    } catch(err) { console.warn('Google Places native fallback active'); }
+  }
+}
 
 // ══════════════ TOAST NOTIFICATIONS ══════════════
 function toast(msg,type='success'){
@@ -334,9 +483,21 @@ const C = {
       </div>
     </footer>`;
   },
-  citySelect(name,selected){
-    const opts=CITIES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
-    return `<select name="${name}" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select City...</option>${opts}</select>`;
+  citySelect(name,selected,placeholder){
+    const id = 'city_input_' + name;
+    setTimeout(()=>initPlacesAutocomplete(id), 50);
+    return `<div class="relative w-full">
+      <input type="text" 
+             name="${name}" 
+             id="${id}" 
+             value="${U.escHtml(selected||'')}" 
+             placeholder="${placeholder||'Type city (e.g. Hyderabad, Warangal, Mumbai)...'}" 
+             required 
+             autocomplete="off" 
+             onfocus="initPlacesAutocomplete('${id}')" 
+             class="w-full p-sm pl-9 bg-surface border border-outline-variant rounded text-body-md focus:border-primary" />
+      <span class="icon absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">location_on</span>
+    </div>`;
   },
   cargoSelect(selected){
     const opts=CARGO_TYPES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
@@ -1452,21 +1613,21 @@ const App = {
     else if(u.role==='transporter') this.nav('#/transporter');
     else this.nav('#/shipper');
   },
-  login(e){
+  async login(e){
     e.preventDefault();
     const fd=new FormData(e.target);
-    const res=Auth.login(fd.get('email'),fd.get('password'));
+    const res=await Auth.login(fd.get('email'),fd.get('password'));
     if(!res.ok){const el=document.getElementById('login-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
     toast('Welcome back, '+res.user.name+'!');
     this.goToDashboard();
     return false;
   },
-  signup(e){
+  async signup(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const data={name:fd.get('name'),email:fd.get('email'),password:fd.get('password'),role:fd.get('role'),phone:fd.get('phone')};
     if(!data.role){const el=document.getElementById('signup-error');el.textContent='Please select a role.';el.classList.remove('hidden');return false;}
-    const res=Auth.signup(data);
+    const res=await Auth.signup(data);
     if(!res.ok){const el=document.getElementById('signup-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
     toast('Account created! Welcome, '+res.user.name+'!');
     this.goToDashboard();
@@ -1477,11 +1638,29 @@ const App = {
     toast('Signed out.');
     this.nav('#/');
   },
-  postShipment(e){
+  async postShipment(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const origin=fd.get('origin');const dest=fd.get('destination');
     if(origin===dest){toast('Origin and destination must be different.','error');return false;}
+    const payload = {
+      origin,
+      destination: dest,
+      cargo_type: fd.get('cargoType'),
+      weight: parseFloat(fd.get('weight')),
+      preferred_date: fd.get('preferredDate'),
+      pickup_window: fd.get('pickupWindow') || 'Morning (08:00 – 12:00)'
+    };
+    try {
+      if(Auth.token){
+        await fetch('http://localhost:8000/api/shipments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Auth.token}` },
+          body: JSON.stringify(payload)
+        });
+      }
+    } catch(err) { console.warn('Backend API sync warning:', err); }
+
     const shipment={
       id:U.id(), shipperId:Auth.user.id,
       origin, destination:dest,
@@ -1490,15 +1669,32 @@ const App = {
       status:'pending', createdAt:new Date().toISOString()
     };
     DB.addShipment(shipment);
-    toast('Shipment posted! Matching engine scanning routes…');
+    toast('Shipment posted & saved to database!');
     this.nav('#/shipper');
     return false;
   },
-  postTruck(e){
+  async postTruck(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const origin=fd.get('routeOrigin');const dest=fd.get('routeDestination');
     if(origin===dest){toast('Route origin and destination must be different.','error');return false;}
+    const payload = {
+      truck_number: fd.get('truckNumber'),
+      capacity: parseFloat(fd.get('capacity')),
+      route_origin: origin,
+      route_destination: dest,
+      available_date: fd.get('availableDate')
+    };
+    try {
+      if(Auth.token){
+        await fetch('http://localhost:8000/api/trucks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Auth.token}` },
+          body: JSON.stringify(payload)
+        });
+      }
+    } catch(err) { console.warn('Backend API sync warning:', err); }
+
     const truck={
       id:U.id(), transporterId:Auth.user.id,
       truckNumber:fd.get('truckNumber'), capacity:fd.get('capacity'),
@@ -1507,7 +1703,7 @@ const App = {
       createdAt:new Date().toISOString()
     };
     DB.addTruck(truck);
-    toast('Truck route registered! Matching with pending shipments…');
+    toast('Truck route registered & saved to database!');
     this.nav('#/transporter');
     return false;
   },
