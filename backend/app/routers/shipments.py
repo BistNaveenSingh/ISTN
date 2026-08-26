@@ -33,6 +33,7 @@ def create_shipment(
         weight=shipment_in.weight,
         preferred_date=shipment_in.preferred_date,
         pickup_window=shipment_in.pickup_window,
+        cargo_image=shipment_in.cargo_image,
         notes=shipment_in.notes,
         status="pending"
     )
