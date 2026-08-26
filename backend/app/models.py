@@ -31,6 +31,7 @@ class Shipment(Base):
     preferred_date = Column(String(20), nullable=False)  # YYYY-MM-DD
     pickup_window = Column(String(50), nullable=True)
     status = Column(String(30), default="pending")  # pending, confirmed, picked_up, in_transit, delivered, cancelled
+    cargo_image = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 

@@ -621,7 +621,7 @@ const C = {
   },
   cargoSelect(selected){
     const opts=CARGO_TYPES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
-    return `<select name="cargoType" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select Type...</option>${opts}</select>`;
+    return `<select name="cargoType" id="cargo_type_select" required onchange="App.onCargoTypeChange(this)" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select Type...</option>${opts}</select>`;
   },
   stepper(currentStatus){
     const steps=STATUS_FLOW;
@@ -1353,6 +1353,23 @@ const Pages = {
                     <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Commodity Type</label>${C.cargoSelect()}</div>
                     <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Gross Weight (Tons)</label><input name="weight" value="${preWeight}" type="number" step="0.1" min="0.1" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md text-right" placeholder="0.0"/></div>
                   </div>
+                  <!-- Cargo Photo Verification Upload -->
+                  <div class="border-t border-outline-variant pt-md mt-xs">
+                    <div class="flex justify-between items-center mb-xs">
+                      <label class="font-mono text-label-md text-on-surface-variant uppercase flex items-center gap-xs">
+                        <span class="icon text-primary text-sm">photo_camera</span>
+                        <span>Cargo Verification Photo</span>
+                      </label>
+                      <span id="cargo-photo-req-badge" class="text-xs px-2 py-0.5 rounded font-bold bg-surface-container text-on-surface-variant">Select Type First</span>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center gap-md">
+                      <input type="file" id="cargo_photo_file" accept="image/*" onchange="App.handleCargoPhotoUpload(event)" class="w-full p-xs bg-surface border border-outline-variant rounded text-body-sm file:mr-md file:py-xs file:px-md file:rounded file:border-0 file:text-xs file:font-bold file:bg-primary file:text-on-primary cursor-pointer"/>
+                      <input type="hidden" name="cargoImage" id="cargo_image_data"/>
+                      <div id="cargo_photo_preview_container" class="w-20 h-20 rounded border border-outline-variant bg-surface-container flex items-center justify-center overflow-hidden shrink-0 hidden">
+                        <img id="cargo_photo_img" src="" alt="Cargo Preview" class="w-full h-full object-cover"/>
+                      </div>
+                    </div>
+                  </div>
                 </section>
                 <!-- Schedule -->
                 <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg flex flex-col gap-md">
@@ -1637,6 +1654,7 @@ const Pages = {
               <div class="flex justify-between"><span class="text-on-surface-variant">Destination:</span><span class="font-bold">${U.escHtml(shipment.destination)}</span></div>
               <div class="flex justify-between"><span class="text-on-surface-variant">Cargo Type:</span><span>${U.escHtml(shipment.cargoType)}</span></div>
               <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight} Metric Tons</span></div>
+              ${(shipment.cargoImage||shipment.cargo_image)?`<div class="mt-sm border-t border-outline-variant pt-xs"><span class="text-on-surface-variant text-xs block mb-xs">VERIFIED CARGO PHOTO:</span><img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Photo" class="w-32 h-24 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90" onclick="window.open(this.src)"/></div>`:''}
             </div>`:'<p class="text-on-surface-variant">Verified Cargo Shipment</p>'}
           </div>
           <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
@@ -1812,18 +1830,74 @@ const App = {
     toast('Signed out.');
     this.nav('#/');
   },
+  onCargoTypeChange(selectEl) {
+    const val = selectEl.value;
+    const badgeEl = document.getElementById('cargo-photo-req-badge');
+    if(!badgeEl) return;
+    const optionalTypes = [
+      'Textiles & Apparel',
+      'Agricultural Produce',
+      'Chemicals (Hazmat)',
+      'FMCG & Consumer Goods'
+    ];
+    if(!val){
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-surface-container text-on-surface-variant';
+      badgeEl.textContent = 'Select Type First';
+      return;
+    }
+    if(optionalTypes.includes(val)){
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-surface-container-high text-on-surface-variant';
+      badgeEl.textContent = 'Optional';
+    } else {
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-error-container text-on-error-container';
+      badgeEl.textContent = 'Required *';
+    }
+  },
+  handleCargoPhotoUpload(e) {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const dataUrl = evt.target.result;
+      const hiddenInput = document.getElementById('cargo_image_data');
+      if(hiddenInput) hiddenInput.value = dataUrl;
+      const previewImg = document.getElementById('cargo_photo_img');
+      const previewContainer = document.getElementById('cargo_photo_preview_container');
+      if(previewImg && previewContainer){
+        previewImg.src = dataUrl;
+        previewContainer.classList.remove('hidden');
+      }
+    };
+    reader.readAsDataURL(file);
+  },
   async postShipment(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const origin=fd.get('origin');const dest=fd.get('destination');
     if(origin===dest){toast('Origin and destination must be different.','error');return false;}
+
+    const cargoType = fd.get('cargoType');
+    const cargoImage = fd.get('cargoImage');
+    const optionalTypes = [
+      'Textiles & Apparel',
+      'Agricultural Produce',
+      'Chemicals (Hazmat)',
+      'FMCG & Consumer Goods'
+    ];
+
+    if(!optionalTypes.includes(cargoType) && !cargoImage){
+      toast('Verification photo is required for ' + cargoType + ' shipments!', 'error');
+      return false;
+    }
+
     const payload = {
       origin,
       destination: dest,
-      cargo_type: fd.get('cargoType'),
+      cargo_type: cargoType,
       weight: parseFloat(fd.get('weight')),
       preferred_date: fd.get('preferredDate'),
-      pickup_window: fd.get('pickupWindow') || 'Morning (08:00 – 12:00)'
+      pickup_window: fd.get('pickupWindow') || 'Morning (08:00 – 12:00)',
+      cargo_image: cargoImage || null
     };
     try {
       if(Auth.token){
@@ -1838,8 +1912,9 @@ const App = {
     const shipment={
       id:U.id(), shipperId:Auth.user.id,
       origin, destination:dest,
-      cargoType:fd.get('cargoType'), weight:fd.get('weight'),
+      cargoType:cargoType, weight:fd.get('weight'),
       preferredDate:fd.get('preferredDate'),
+      cargoImage: cargoImage || null,
       status:'pending', createdAt:new Date().toISOString()
     };
     DB.addShipment(shipment);

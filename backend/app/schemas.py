@@ -42,6 +42,7 @@ class ShipmentCreate(BaseModel):
     weight: float
     preferred_date: str  # YYYY-MM-DD
     pickup_window: Optional[str] = "Morning (08:00 – 12:00)"
+    cargo_image: Optional[str] = None
     notes: Optional[str] = None
 
 class ShipmentResponse(BaseModel):
@@ -54,6 +55,7 @@ class ShipmentResponse(BaseModel):
     preferred_date: str
     pickup_window: Optional[str] = None
     status: str
+    cargo_image: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime.datetime
     shipper: Optional[UserResponse] = None
