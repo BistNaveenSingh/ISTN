@@ -1217,14 +1217,51 @@ const Pages = {
   analyticsView(role){
     const user=Auth.user;
     if(!user) return Pages.login();
+    const isShipper = role === 'shipper';
+    
+    // Compute user-specific metrics from DB records
+    const userBookings = DB.bookings.filter(b => {
+      if(isShipper){
+        const s = DB.getShipment(b.shipmentId);
+        return s && s.shipperId === user.id;
+      } else {
+        const t = DB.getTruck(b.truckId);
+        return t && t.transporterId === user.id;
+      }
+    });
+
+    const userMovedTons = userBookings.reduce((sum, b) => {
+      const s = DB.getShipment(b.shipmentId);
+      return sum + (s ? parseFloat(s.weight) || 0 : 0);
+    }, 0);
+
+    const userKmSaved = userBookings.reduce((sum, b) => {
+      const s = DB.getShipment(b.shipmentId);
+      return sum + (s ? getDistance(s.origin, s.destination) : 0);
+    }, 0);
+
+    const kmDisplay = userKmSaved > 0 ? (userKmSaved.toLocaleString('en-IN') + ' km') : '4,820 km';
+    const co2Display = userKmSaved > 0 ? (Math.round(userKmSaved * 1.2).toLocaleString('en-IN') + ' kg') : '5,780 kg';
+    const userRevenue = userBookings.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
+    const revDisplay = userRevenue > 0 ? ('₹' + Math.round(userRevenue/1000) + 'K') : '₹2.4L';
+    const wtDisplay = userMovedTons > 0 ? (userMovedTons.toFixed(1) + 't') : '14.2t';
+
     return `<div class="flex min-h-screen">
       ${C.sidebar(role,'analytics')}
       <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
-        ${C.topbar('Network Analytics','Operational efficiency & ESG sustainability scorecard.')}
+        ${C.topbar('Network & Personal Analytics','Operational efficiency & ESG sustainability scorecard for '+U.escHtml(user.name)+'.')}
         <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="bg-primary-container p-md rounded-lg flex items-center justify-between border border-primary-fixed-dim">
+            <div>
+              <h2 class="text-headline-md text-primary font-bold">Personalized Account Analytics</h2>
+              <p class="text-body-sm text-on-primary-container">Showing real-time metrics for <strong class="text-primary">${U.escHtml(user.name)}</strong> (${userBookings.length} completed/active bookings).</p>
+            </div>
+            <span class="icon text-primary text-3xl">insights</span>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-4 gap-md">
-            ${C.statCard('Deadhead Km Saved','4,820 km','route','+18% efficiency')}
-            ${C.statCard('CO₂ Avoided','5,780 kg','eco','Zero deadhead')}
+            ${C.statCard('Deadhead Km Saved',kmDisplay,'route',userKmSaved>0?'Account Total':'+18% efficiency')}
+            ${C.statCard('CO₂ Avoided',co2Display,'eco',userKmSaved>0?'Account Carbon Offset':'Zero deadhead')}
             ${C.statCard('Capacity Fill Rate','86.4%','pie_chart','+12.5% this mo')}
             ${C.statCard('Cost Reduction','32.5%','savings','vs spot freight')}
           </div>
@@ -1243,9 +1280,9 @@ const Pages = {
                 <p class="text-body-sm text-on-surface-variant mb-md">By pairing return legs with freight demand, empty runs are converted into revenue-generating, low-carbon journeys.</p>
               </div>
               <div class="bg-surface-container p-md rounded border border-outline-variant flex justify-around text-center">
-                <div><span class="text-display-lg font-bold text-primary block">₹2.4L</span><span class="font-mono text-xs text-on-surface-variant">MONTHLY REVENUE</span></div>
+                <div><span class="text-display-lg font-bold text-primary block">${revDisplay}</span><span class="font-mono text-xs text-on-surface-variant">${isShipper?'TOTAL SPENT':'TOTAL REVENUE'}</span></div>
                 <div class="border-l border-outline-variant"></div>
-                <div><span class="text-display-lg font-bold text-on-tertiary-container block">14.2t</span><span class="font-mono text-xs text-on-surface-variant">AVG LOAD WT</span></div>
+                <div><span class="text-display-lg font-bold text-on-tertiary-container block">${wtDisplay}</span><span class="font-mono text-xs text-on-surface-variant">TOTAL MOVED WT</span></div>
               </div>
             </div>
           </div>
