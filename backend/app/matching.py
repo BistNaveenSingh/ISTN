@@ -52,8 +52,92 @@ DISTANCES = {
     ("Jaipur", "Lucknow"): 580
 }
 
+CITY_COORDS = {
+    "Mumbai": (19.0760, 72.8777),
+    "Delhi": (28.7041, 77.1025),
+    "Bengaluru": (12.9716, 77.5946),
+    "Hyderabad": (17.3850, 78.4867),
+    "Secunderabad": (17.4399, 78.4983),
+    "Chennai": (13.0827, 80.2707),
+    "Pune": (18.5204, 73.8567),
+    "Kolkata": (22.5726, 88.3639),
+    "Ahmedabad": (23.0225, 72.5714),
+    "Jaipur": (26.9124, 75.7873),
+    "Lucknow": (26.8467, 80.9462),
+    "Warangal": (17.9689, 79.5941),
+    "Hanamkonda": (18.0000, 79.5800),
+    "Kazipet": (17.9800, 79.5200),
+    "Nizamabad": (18.6725, 78.0941),
+    "Karimnagar": (18.4386, 79.1288),
+    "Khammam": (17.2473, 80.1514),
+    "Mahbubnagar": (16.7488, 77.9844),
+    "Nalgonda": (17.0577, 79.2684),
+    "Suryapet": (17.1439, 79.6239),
+    "Adilabad": (19.6641, 78.5320),
+    "Siddipet": (18.1019, 78.8520),
+    "Medak": (18.0454, 78.2618),
+    "Wanaparthy": (16.3622, 78.0620),
+    "Jagtial": (18.7944, 78.9126),
+    "Nirmal": (19.0964, 78.3444),
+    "Mancherial": (18.8679, 79.4639),
+    "Kamareddy": (18.3228, 78.3444),
+    "Kothagudem": (17.5524, 80.6175),
+    "Sircilla": (18.3881, 78.8358),
+    "Bhongir": (17.5113, 78.8874),
+    "Bhadrachalam": (17.6700, 80.8900),
+    "Banswada": (18.3800, 77.8800),
+    "Bhainsa": (19.1000, 77.9600),
+    "Bellampalli": (19.0500, 79.4900),
+    "Gadwal": (16.2333, 77.8000),
+    "Armoor": (18.7900, 78.2900),
+    "Bodhan": (18.6600, 77.8900),
+    "Metpally": (18.8100, 78.5800),
+    "Kukatpally": (17.4947, 78.3996),
+    "Gachibowli": (17.4401, 78.3489),
+    "HITEC City": (17.4435, 78.3772),
+    "Madhapur": (17.4483, 78.3915),
+    "Uppal": (17.4056, 78.5593),
+    "LB Nagar": (17.3457, 78.5522),
+    "Miyapur": (17.4969, 78.3588),
+    "Shamshabad": (17.2483, 78.4372),
+    "Kompally": (17.5400, 78.4800),
+    "Dilsukhnagar": (17.3688, 78.5247),
+    "Patancheru": (17.5300, 78.2600),
+    "BHEL": (17.5000, 78.2900),
+    "Ameerpet": (17.4375, 78.4482),
+}
+
+import math
+
+def calculate_lat_lng_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> int:
+    R = 6371.0
+    dLat = math.radians(lat2 - lat1)
+    dLon = math.radians(lon2 - lon1)
+    a = (math.sin(dLat / 2) ** 2 +
+         math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) *
+         math.sin(dLon / 2) ** 2)
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    straight_dist = R * c
+    return max(30, round(straight_dist * 1.25))
+
 def get_distance(origin: str, destination: str) -> int:
-    return DISTANCES.get((origin, destination)) or DISTANCES.get((destination, origin)) or 800
+    if not origin or not destination:
+        return 300
+    clean_orig = origin.split(',')[0].strip()
+    clean_dest = destination.split(',')[0].strip()
+    
+    if (clean_orig, clean_dest) in DISTANCES:
+        return DISTANCES[(clean_orig, clean_dest)]
+    if (clean_dest, clean_orig) in DISTANCES:
+        return DISTANCES[(clean_dest, clean_orig)]
+
+    c1 = CITY_COORDS.get(clean_orig) or next((v for k, v in CITY_COORDS.items() if k in origin), None)
+    c2 = CITY_COORDS.get(clean_dest) or next((v for k, v in CITY_COORDS.items() if k in destination), None)
+
+    if c1 and c2:
+        return calculate_lat_lng_distance(c1[0], c1[1], c2[0], c2[1])
+
+    return 320
 
 def calculate_estimated_price(origin: str, destination: str, weight_tons: float) -> float:
     dist = get_distance(origin, destination)
