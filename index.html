@@ -1507,6 +1507,7 @@ const Pages = {
                   <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight}t</span></div>
                   <div class="flex justify-between"><span class="text-on-surface-variant">Date:</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
                   ${shipper?`<div class="flex justify-between border-t border-outline-variant pt-sm mt-sm"><span class="text-on-surface-variant">Shipper:</span><span>${U.escHtml(shipper.name)}</span></div>`:''}
+                  ${(shipment&&(shipment.cargoImage||shipment.cargo_image))?`<div class="border-t border-outline-variant pt-sm mt-sm flex flex-col gap-xs"><span class="text-on-surface-variant font-mono text-xs uppercase">Verified Cargo Photo:</span><img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Verification Photo" class="w-36 h-24 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90 shadow-sm" onclick="window.open(this.src)"/></div>`:''}
                 `:'<p class="text-on-surface-variant">Shipment data not available.</p>'}
                 </div>
               </div>
@@ -1771,6 +1772,10 @@ const Pages = {
                 <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Date</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
                 <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Cargo</span><span>${U.escHtml(shipment.cargoType)}</span></div>
               </div>
+              ${(shipment.cargoImage||shipment.cargo_image)?`<div class="border-t border-outline-variant pt-md mt-md flex flex-col gap-xs">
+                <span class="font-mono text-label-sm text-on-surface-variant uppercase font-bold flex items-center gap-xs"><span class="icon text-primary text-sm">photo_camera</span> Verified Cargo Photo</span>
+                <img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Verification Photo" class="w-48 h-32 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90 shadow-sm" onclick="window.open(this.src)"/>
+              </div>`:''}
             </div>
             <h2 class="text-headline-md text-primary mb-md font-bold">${matchedTrucks.length} Available Return Truck${matchedTrucks.length!==1?'s':''}</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
