@@ -273,8 +273,12 @@ const CITY_COORDS = {
 };
 
 const TELANGANA_PLACES = [
+  // Major Telangana Cities & Hubs
   { name: "Hyderabad, Telangana", lat: 17.3850, lng: 78.4867, region: "Telangana" },
+  { name: "Secunderabad, Telangana", lat: 17.4399, lng: 78.4983, region: "Telangana" },
   { name: "Warangal, Telangana", lat: 17.9689, lng: 79.5941, region: "Telangana" },
+  { name: "Hanamkonda, Telangana", lat: 18.0000, lng: 79.5800, region: "Telangana" },
+  { name: "Kazipet, Telangana", lat: 17.9800, lng: 79.5200, region: "Telangana" },
   { name: "Nizamabad, Telangana", lat: 18.6725, lng: 78.0941, region: "Telangana" },
   { name: "Karimnagar, Telangana", lat: 18.4386, lng: 79.1288, region: "Telangana" },
   { name: "Khammam, Telangana", lat: 17.2473, lng: 80.1514, region: "Telangana" },
@@ -293,6 +297,26 @@ const TELANGANA_PLACES = [
   { name: "Sircilla, Telangana", lat: 18.3881, lng: 78.8358, region: "Telangana" },
   { name: "Bhongir, Telangana", lat: 17.5113, lng: 78.8874, region: "Telangana" },
   { name: "Gadwal, Telangana", lat: 16.2333, lng: 77.8000, region: "Telangana" },
+  { name: "Armoor, Telangana", lat: 18.7900, lng: 78.2900, region: "Telangana" },
+  { name: "Bodhan, Telangana", lat: 18.6600, lng: 77.8900, region: "Telangana" },
+  { name: "Metpally, Telangana", lat: 18.8100, lng: 78.5800, region: "Telangana" },
+
+  // Popular Hyderabad Areas & Mandals
+  { name: "Kukatpally, Hyderabad", lat: 17.4947, lng: 78.3996, region: "Hyderabad" },
+  { name: "Gachibowli, Hyderabad", lat: 17.4401, lng: 78.3489, region: "Hyderabad" },
+  { name: "HITEC City, Hyderabad", lat: 17.4435, lng: 78.3772, region: "Hyderabad" },
+  { name: "Madhapur, Hyderabad", lat: 17.4483, lng: 78.3915, region: "Hyderabad" },
+  { name: "Uppal, Hyderabad", lat: 17.4056, lng: 78.5593, region: "Hyderabad" },
+  { name: "LB Nagar, Hyderabad", lat: 17.3457, lng: 78.5522, region: "Hyderabad" },
+  { name: "Miyapur, Hyderabad", lat: 17.4969, lng: 78.3588, region: "Hyderabad" },
+  { name: "Shamshabad, Hyderabad", lat: 17.2483, lng: 78.4372, region: "Hyderabad" },
+  { name: "Kompally, Hyderabad", lat: 17.5400, lng: 78.4800, region: "Hyderabad" },
+  { name: "Dilsukhnagar, Hyderabad", lat: 17.3688, lng: 78.5247, region: "Hyderabad" },
+  { name: "Patancheru, Medak", lat: 17.5300, lng: 78.2600, region: "Telangana" },
+  { name: "BHEL, Hyderabad", lat: 17.5000, lng: 78.2900, region: "Hyderabad" },
+  { name: "Ameerpet, Hyderabad", lat: 17.4375, lng: 78.4482, region: "Hyderabad" },
+
+  // Major Indian Freight Hubs
   { name: "Mumbai, Maharashtra", lat: 19.0760, lng: 72.8777, region: "India Hub" },
   { name: "Delhi, NCR", lat: 28.7041, lng: 77.1025, region: "India Hub" },
   { name: "Bengaluru, Karnataka", lat: 12.9716, lng: 77.5946, region: "India Hub" },
@@ -324,31 +348,76 @@ function initPlacesAutocomplete(inputId){
       return;
     }
     const q = query.toLowerCase().trim();
-    const matches = TELANGANA_PLACES.filter(p => p.name.toLowerCase().includes(q));
-    if(matches.length === 0){
-      dropdown.innerHTML = `<div class="p-sm text-on-surface-variant text-body-sm italic">No exact preset matches — custom location accepted.</div>`;
+    
+    // Check local places pool
+    let matches = TELANGANA_PLACES.filter(p => p.name.toLowerCase().includes(q));
+
+    // If Google Maps API is loaded, query live Google Places AutocompleteService for ANY location/place typed by user
+    if(window.google && window.google.maps && window.google.maps.places && window.google.maps.places.AutocompleteService){
+      try {
+        const service = new google.maps.places.AutocompleteService();
+        service.getPlacePredictions({
+          input: query,
+          componentRestrictions: { country: 'in' }
+        }, (predictions, status) => {
+          if(status === google.maps.places.PlacesServiceStatus.OK && predictions && predictions.length > 0){
+            const liveMatches = predictions.map(pred => ({
+              name: pred.description,
+              lat: 17.3850, // Default fallback lat/lng until geocoded
+              lng: 78.4867,
+              region: "Live Place"
+            }));
+            // Combine live predictions with local matches
+            const combined = [...liveMatches, ...matches];
+            displayDropdown(combined);
+            return;
+          }
+          displayDropdown(matches);
+        });
+        return;
+      } catch(e) { /* fallback to local */ }
+    }
+
+    displayDropdown(matches);
+  }
+
+  function displayDropdown(list){
+    if(!list || list.length === 0){
+      dropdown.innerHTML = `<div class="p-sm text-on-surface-variant text-body-sm italic">Custom place accepted — type complete place name.</div>`;
       dropdown.classList.remove('hidden');
       return;
     }
 
-    dropdown.innerHTML = matches.map(p => `
-      <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant last:border-0" data-name="${U.escHtml(p.name)}" data-lat="${p.lat}" data-lng="${p.lng}">
+    // De-duplicate by name
+    const unique = [];
+    const seen = new Set();
+    list.forEach(item => {
+      if(!seen.has(item.name.toLowerCase())){
+        seen.add(item.name.toLowerCase());
+        unique.push(item);
+      }
+    });
+
+    dropdown.innerHTML = unique.map(p => `
+      <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant last:border-0" data-name="${U.escHtml(p.name)}" data-lat="${p.lat||17.3850}" data-lng="${p.lng||78.4867}">
         <div class="flex items-center gap-sm">
           <span class="icon text-primary text-sm">location_on</span>
           <span class="text-body-md font-medium text-primary">${U.escHtml(p.name)}</span>
         </div>
-        <span class="font-mono text-[10px] px-2 py-0.5 rounded-full ${p.region==='Telangana'?'bg-tertiary-fixed text-on-tertiary-fixed':'bg-surface-container-high text-on-surface-variant'}">${p.region}</span>
+        <span class="font-mono text-[10px] px-2 py-0.5 rounded-full ${p.region==='Telangana'||p.region==='Hyderabad'?'bg-tertiary-fixed text-on-tertiary-fixed':'bg-surface-container-high text-on-surface-variant'}">${p.region||'Place'}</span>
       </div>
     `).join('');
     dropdown.classList.remove('hidden');
 
     dropdown.querySelectorAll('[data-name]').forEach(item => {
       item.addEventListener('click', (e) => {
-        const selectedName = item.dataset.name.split(',')[0]; // Clean city name
-        input.value = selectedName;
+        const fullPlace = item.dataset.name;
+        // Keep clean place name (e.g. "Kukatpally, Hyderabad" or "Warangal")
+        const placeName = fullPlace.split(',')[0].trim() + (fullPlace.includes(',') ? ', ' + fullPlace.split(',')[1].trim() : '');
+        input.value = placeName;
         const lat = parseFloat(item.dataset.lat);
         const lng = parseFloat(item.dataset.lng);
-        CITY_COORDS[selectedName] = { lat, lng };
+        CITY_COORDS[placeName] = { lat, lng };
         dropdown.classList.add('hidden');
       });
     });
@@ -360,19 +429,19 @@ function initPlacesAutocomplete(inputId){
     if(!container.contains(e.target)) dropdown.classList.add('hidden');
   });
 
-  // Try initializing Google Places Autocomplete if available without error
+  // Native Google Places Autocomplete without (cities) restriction
   if(window.google && window.google.maps && window.google.maps.places){
     try {
       const autocomplete = new google.maps.places.Autocomplete(input, {
-        types: ['(cities)'],
         componentRestrictions: { country: 'in' }
       });
       autocomplete.addListener('place_changed', () => {
         const place = autocomplete.getPlace();
-        if(place && place.name){
-          input.value = place.name;
+        if(place && (place.name || place.formatted_address)){
+          const name = place.name || place.formatted_address;
+          input.value = name;
           if(place.geometry && place.geometry.location){
-            CITY_COORDS[place.name] = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
+            CITY_COORDS[name] = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
           }
         }
       });
