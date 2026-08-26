@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -41,6 +42,7 @@ class ShipmentCreate(BaseModel):
     weight: float
     preferred_date: str  # YYYY-MM-DD
     pickup_window: Optional[str] = "Morning (08:00 – 12:00)"
+    cargo_image: Optional[str] = None
     notes: Optional[str] = None
 
 class ShipmentResponse(BaseModel):
@@ -53,12 +55,14 @@ class ShipmentResponse(BaseModel):
     preferred_date: str
     pickup_window: Optional[str] = None
     status: str
+    cargo_image: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime.datetime
     shipper: Optional[UserResponse] = None
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Truck Schemas ---
@@ -83,6 +87,7 @@ class TruckResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Status History Schemas ---
@@ -95,6 +100,7 @@ class StatusHistoryResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
 
 
 # --- Booking Schemas ---
@@ -107,6 +113,11 @@ class StatusUpdate(BaseModel):
     status: str  # requested, confirmed, picked_up, in_transit, delivered, cancelled
     notes: Optional[str] = None
 
+class LocationUpdate(BaseModel):
+    current_lat: float
+    current_lng: float
+    current_location_name: Optional[str] = None
+
 class BookingResponse(BaseModel):
     id: int
     shipment_id: int
@@ -114,6 +125,11 @@ class BookingResponse(BaseModel):
     requester_id: int
     status: str
     price: Optional[float] = None
+    tracking_token: Optional[str] = None
+    current_lat: Optional[float] = None
+    current_lng: Optional[float] = None
+    current_location_name: Optional[str] = None
+    last_updated_gps: Optional[datetime.datetime] = None
     created_at: datetime.datetime
     updated_at: Optional[datetime.datetime] = None
     shipment: Optional[ShipmentResponse] = None
@@ -122,6 +138,22 @@ class BookingResponse(BaseModel):
 
     class Config:
         from_attributes = True
+        orm_mode = True
+
+class TrackingResponse(BaseModel):
+    tracking_token: str
+    status: str
+    current_lat: Optional[float] = None
+    current_lng: Optional[float] = None
+    current_location_name: Optional[str] = None
+    last_updated_gps: Optional[datetime.datetime] = None
+    shipment: Optional[ShipmentResponse] = None
+    truck: Optional[TruckResponse] = None
+    history: Optional[List[StatusHistoryResponse]] = []
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
 
 
 # --- Match Result Schema ---

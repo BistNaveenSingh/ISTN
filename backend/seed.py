@@ -3,13 +3,12 @@ from app.database import SessionLocal, engine, Base
 from app.models import User, Shipment, Truck, Booking, StatusHistory
 from app.auth import hash_password
 
-def seed_database():
+def seed_database(force=False):
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
-    # Check if data already exists
-    if db.query(User).first():
-        print("Database already contains data. Skipping seed.")
+    if not force:
+        print("Demo seeding is disabled by default. Pass force=True to seed mock data.")
         db.close()
         return
 

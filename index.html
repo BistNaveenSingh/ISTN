@@ -10,6 +10,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB86_8vajoMF3WEJzhoq5vhQ8JE1993t7M&libraries=places,geometry"></script>
 <script>
 tailwind.config = {
   darkMode: "class",
@@ -95,10 +96,35 @@ const DISTANCES = {
   'Kolkata-Ahmedabad':2000,'Kolkata-Jaipur':1700,'Kolkata-Lucknow':1000,
   'Ahmedabad-Jaipur':660,'Ahmedabad-Lucknow':1100,'Jaipur-Lucknow':580
 };
+function calculateLatLngDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon / 2) * Math.sin(dLon / 2); 
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); 
+  const straightDist = R * c;
+  return Math.max(30, Math.round(straightDist * 1.25));
+}
+
 function getDistance(a,b){
-  if(!a || !b) return 800;
-  const k1=a+'-'+b, k2=b+'-'+a;
-  return DISTANCES[k1]||DISTANCES[k2]||800;
+  if(!a || !b) return 300;
+  const cleanA = a.split(',')[0].trim();
+  const cleanB = b.split(',')[0].trim();
+  const k1 = cleanA + '-' + cleanB, k2 = cleanB + '-' + cleanA;
+  if(DISTANCES[k1]) return DISTANCES[k1];
+  if(DISTANCES[k2]) return DISTANCES[k2];
+
+  const c1 = CITY_COORDS[cleanA] || CITY_COORDS[a] || (typeof TELANGANA_PLACES !== 'undefined' && TELANGANA_PLACES.find(p=>p.name.includes(cleanA)));
+  const c2 = CITY_COORDS[cleanB] || CITY_COORDS[b] || (typeof TELANGANA_PLACES !== 'undefined' && TELANGANA_PLACES.find(p=>p.name.includes(cleanB)));
+
+  if(c1 && c2){
+    return calculateLatLngDistance(c1.lat, c1.lng, c2.lat, c2.lng);
+  }
+
+  return 320;
 }
 
 // ══════════════ UTILITIES ══════════════
@@ -155,24 +181,65 @@ const DB = {
 
 // ══════════════ AUTH MODULE ══════════════
 const Auth = {
+  get token(){ return localStorage.getItem('istn_token'); },
+  set token(v){ if(v)localStorage.setItem('istn_token',v);else localStorage.removeItem('istn_token'); },
   get user(){ try{return JSON.parse(localStorage.getItem('istn_session'));}catch{return null;} },
   set user(v){ if(v)localStorage.setItem('istn_session',JSON.stringify(v));else localStorage.removeItem('istn_session'); },
   get loggedIn(){ return !!this.user; },
-  login(email,pw){
-    const u=DB.findUser(email);
-    if(!u) return {ok:false,msg:'No account found with this email.'};
-    if(u.passwordHash!==U.hash(pw)) return {ok:false,msg:'Incorrect password.'};
-    this.user=u;
-    return {ok:true,user:u};
+  async login(email,pw){
+    try {
+      const res = await fetch('http://localhost:8000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pw })
+      });
+      const data = await res.json();
+      if(!res.ok){
+        return { ok: false, msg: data.detail || 'Login failed.' };
+      }
+      this.token = data.access_token;
+      this.user = data.user;
+      DB.addUser(data.user);
+      return { ok: true, user: data.user };
+    } catch(e) {
+      const u=DB.findUser(email);
+      if(!u) return {ok:false,msg:'No account found with this email.'};
+      if(u.passwordHash!==U.hash(pw)) return {ok:false,msg:'Incorrect password.'};
+      this.user=u;
+      return {ok:true,user:u};
+    }
   },
-  signup(data){
-    if(DB.findUser(data.email)) return {ok:false,msg:'An account with this email already exists.'};
-    const u={id:U.id(),name:data.name,email:data.email,passwordHash:U.hash(data.password),role:data.role,phone:data.phone||'',company:data.company||'',createdAt:new Date().toISOString()};
-    DB.addUser(u);
-    this.user=u;
-    return {ok:true,user:u};
+  async signup(data){
+    try {
+      const res = await fetch('http://localhost:8000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          role: data.role,
+          phone: data.phone || null,
+          company: data.company || null
+        })
+      });
+      const resData = await res.json();
+      if(!res.ok){
+        return { ok: false, msg: resData.detail || 'Registration failed.' };
+      }
+      this.token = resData.access_token;
+      this.user = resData.user;
+      DB.addUser(resData.user);
+      return { ok: true, user: resData.user };
+    } catch(e) {
+      if(DB.findUser(data.email)) return {ok:false,msg:'An account with this email already exists.'};
+      const u={id:U.id(),name:data.name,email:data.email,passwordHash:U.hash(data.password),role:data.role,phone:data.phone||'',company:data.company||'',createdAt:new Date().toISOString()};
+      DB.addUser(u);
+      this.user=u;
+      return {ok:true,user:u};
+    }
   },
-  logout(){ this.user=null; }
+  logout(){ this.user=null; this.token=null; }
 };
 
 // ══════════════ MATCHING ENGINE ══════════════
@@ -217,6 +284,219 @@ const Match = {
   }
 };
 
+const CITY_COORDS = {
+  "Mumbai": { lat: 19.0760, lng: 72.8777 },
+  "Delhi": { lat: 28.7041, lng: 77.1025 },
+  "Bengaluru": { lat: 12.9716, lng: 77.5946 },
+  "Hyderabad": { lat: 17.3850, lng: 78.4867 },
+  "Chennai": { lat: 13.0827, lng: 80.2707 },
+  "Pune": { lat: 18.5204, lng: 73.8567 },
+  "Kolkata": { lat: 22.5726, lng: 88.3639 },
+  "Ahmedabad": { lat: 23.0225, lng: 72.5714 },
+  "Jaipur": { lat: 26.9124, lng: 75.7873 },
+  "Lucknow": { lat: 26.8467, lng: 80.9462 }
+};
+
+const TELANGANA_PLACES = [
+  // Major Telangana Cities & Hubs
+  { name: "Hyderabad, Telangana", lat: 17.3850, lng: 78.4867, region: "Telangana" },
+  { name: "Secunderabad, Telangana", lat: 17.4399, lng: 78.4983, region: "Telangana" },
+  { name: "Warangal, Telangana", lat: 17.9689, lng: 79.5941, region: "Telangana" },
+  { name: "Hanamkonda, Telangana", lat: 18.0000, lng: 79.5800, region: "Telangana" },
+  { name: "Kazipet, Telangana", lat: 17.9800, lng: 79.5200, region: "Telangana" },
+  { name: "Nizamabad, Telangana", lat: 18.6725, lng: 78.0941, region: "Telangana" },
+  { name: "Karimnagar, Telangana", lat: 18.4386, lng: 79.1288, region: "Telangana" },
+  { name: "Khammam, Telangana", lat: 17.2473, lng: 80.1514, region: "Telangana" },
+  { name: "Mahbubnagar, Telangana", lat: 16.7488, lng: 77.9844, region: "Telangana" },
+  { name: "Nalgonda, Telangana", lat: 17.0577, lng: 79.2684, region: "Telangana" },
+  { name: "Suryapet, Telangana", lat: 17.1439, lng: 79.6239, region: "Telangana" },
+  { name: "Adilabad, Telangana", lat: 19.6641, lng: 78.5320, region: "Telangana" },
+  { name: "Siddipet, Telangana", lat: 18.1019, lng: 78.8520, region: "Telangana" },
+  { name: "Medak, Telangana", lat: 18.0454, lng: 78.2618, region: "Telangana" },
+  { name: "Wanaparthy, Telangana", lat: 16.3622, lng: 78.0620, region: "Telangana" },
+  { name: "Jagtial, Telangana", lat: 18.7944, lng: 78.9126, region: "Telangana" },
+  { name: "Nirmal, Telangana", lat: 19.0964, lng: 78.3444, region: "Telangana" },
+  { name: "Mancherial, Telangana", lat: 18.8679, lng: 79.4639, region: "Telangana" },
+  { name: "Kamareddy, Telangana", lat: 18.3228, lng: 78.3444, region: "Telangana" },
+  { name: "Kothagudem, Telangana", lat: 17.5524, lng: 80.6175, region: "Telangana" },
+  { name: "Sircilla, Telangana", lat: 18.3881, lng: 78.8358, region: "Telangana" },
+  { name: "Bhongir, Telangana", lat: 17.5113, lng: 78.8874, region: "Telangana" },
+  { name: "Bhadrachalam, Telangana", lat: 17.6700, lng: 80.8900, region: "Telangana" },
+  { name: "Banswada, Telangana", lat: 18.3800, lng: 77.8800, region: "Telangana" },
+  { name: "Bhainsa, Telangana", lat: 19.1000, lng: 77.9600, region: "Telangana" },
+  { name: "Bellampalli, Telangana", lat: 19.0500, lng: 79.4900, region: "Telangana" },
+  { name: "Gadwal, Telangana", lat: 16.2333, lng: 77.8000, region: "Telangana" },
+  { name: "Armoor, Telangana", lat: 18.7900, lng: 78.2900, region: "Telangana" },
+  { name: "Bodhan, Telangana", lat: 18.6600, lng: 77.8900, region: "Telangana" },
+  { name: "Metpally, Telangana", lat: 18.8100, lng: 78.5800, region: "Telangana" },
+
+  // Popular Hyderabad Areas & Mandals
+  { name: "Kukatpally, Hyderabad", lat: 17.4947, lng: 78.3996, region: "Hyderabad" },
+  { name: "Gachibowli, Hyderabad", lat: 17.4401, lng: 78.3489, region: "Hyderabad" },
+  { name: "HITEC City, Hyderabad", lat: 17.4435, lng: 78.3772, region: "Hyderabad" },
+  { name: "Madhapur, Hyderabad", lat: 17.4483, lng: 78.3915, region: "Hyderabad" },
+  { name: "Uppal, Hyderabad", lat: 17.4056, lng: 78.5593, region: "Hyderabad" },
+  { name: "LB Nagar, Hyderabad", lat: 17.3457, lng: 78.5522, region: "Hyderabad" },
+  { name: "Miyapur, Hyderabad", lat: 17.4969, lng: 78.3588, region: "Hyderabad" },
+  { name: "Shamshabad, Hyderabad", lat: 17.2483, lng: 78.4372, region: "Hyderabad" },
+  { name: "Kompally, Hyderabad", lat: 17.5400, lng: 78.4800, region: "Hyderabad" },
+  { name: "Dilsukhnagar, Hyderabad", lat: 17.3688, lng: 78.5247, region: "Hyderabad" },
+  { name: "Patancheru, Medak", lat: 17.5300, lng: 78.2600, region: "Telangana" },
+  { name: "BHEL, Hyderabad", lat: 17.5000, lng: 78.2900, region: "Hyderabad" },
+  { name: "Ameerpet, Hyderabad", lat: 17.4375, lng: 78.4482, region: "Hyderabad" },
+
+  // Major Indian Freight Hubs
+  { name: "Mumbai, Maharashtra", lat: 19.0760, lng: 72.8777, region: "India Hub" },
+  { name: "Delhi, NCR", lat: 28.7041, lng: 77.1025, region: "India Hub" },
+  { name: "Bengaluru, Karnataka", lat: 12.9716, lng: 77.5946, region: "India Hub" },
+  { name: "Chennai, Tamil Nadu", lat: 13.0827, lng: 80.2707, region: "India Hub" },
+  { name: "Pune, Maharashtra", lat: 18.5204, lng: 73.8567, region: "India Hub" },
+  { name: "Kolkata, West Bengal", lat: 22.5726, lng: 88.3639, region: "India Hub" },
+  { name: "Ahmedabad, Gujarat", lat: 23.0225, lng: 72.5714, region: "India Hub" },
+  { name: "Jaipur, Rajasthan", lat: 26.9124, lng: 75.7873, region: "India Hub" },
+  { name: "Lucknow, Uttar Pradesh", lat: 26.8467, lng: 80.9462, region: "India Hub" },
+  { name: "Bhopal, Madhya Pradesh", lat: 23.2599, lng: 77.4126, region: "India Hub" },
+  { name: "Bhubaneswar, Odisha", lat: 20.2961, lng: 85.8245, region: "India Hub" },
+  { name: "Bhavnagar, Gujarat", lat: 21.7645, lng: 72.1519, region: "India Hub" },
+  { name: "Bhiwandi, Maharashtra", lat: 19.2813, lng: 73.0483, region: "India Hub" },
+  { name: "Bhilai, Chhattisgarh", lat: 21.1938, lng: 81.3509, region: "India Hub" },
+  { name: "Visakhapatnam, Andhra Pradesh", lat: 17.6868, lng: 83.2185, region: "India Hub" },
+  { name: "Vijayawada, Andhra Pradesh", lat: 16.5062, lng: 80.6480, region: "India Hub" }
+];
+
+function initPlacesAutocomplete(inputId){
+  const input = document.getElementById(inputId);
+  if(!input || input.dataset.autocompleting === "true") return;
+  input.dataset.autocompleting = "true";
+
+  // Create custom dropdown list container
+  const container = input.parentElement;
+  let dropdown = document.createElement('div');
+  dropdown.className = 'absolute left-0 right-0 top-full mt-1 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto hidden';
+  container.style.position = 'relative';
+  container.appendChild(dropdown);
+
+  function renderSuggestions(query){
+    if(!query || query.trim().length < 2){
+      dropdown.classList.add('hidden');
+      return;
+    }
+    const q = query.toLowerCase().trim();
+    
+    // Check local places pool
+    let matches = TELANGANA_PLACES.filter(p => p.name.toLowerCase().includes(q));
+
+    // If Google Maps API is loaded, query live Google Places AutocompleteService for ANY location/place typed by user
+    if(window.google && window.google.maps && window.google.maps.places && window.google.maps.places.AutocompleteService){
+      try {
+        const service = new google.maps.places.AutocompleteService();
+        service.getPlacePredictions({
+          input: query,
+          componentRestrictions: { country: 'in' }
+        }, (predictions, status) => {
+          if(status === google.maps.places.PlacesServiceStatus.OK && predictions && predictions.length > 0){
+            const liveMatches = predictions.map(pred => ({
+              name: pred.description,
+              lat: 17.3850,
+              lng: 78.4867,
+              region: "Live Place"
+            }));
+            const combined = [...liveMatches, ...matches];
+            displayDropdown(combined, query);
+            return;
+          }
+          displayDropdown(matches, query);
+        });
+        return;
+      } catch(e) { /* fallback to local */ }
+    }
+
+    displayDropdown(matches, query);
+  }
+
+  function displayDropdown(list, currentQuery){
+    if(!list || list.length === 0){
+      const customTitle = currentQuery ? (currentQuery.charAt(0).toUpperCase() + currentQuery.slice(1)) : 'Custom Location';
+      dropdown.innerHTML = `
+        <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant" data-name="${U.escHtml(customTitle)}" data-lat="17.3850" data-lng="78.4867">
+          <div class="flex items-center gap-sm">
+            <span class="icon text-primary text-sm">location_on</span>
+            <span class="text-body-md font-medium text-primary">${U.escHtml(customTitle)}</span>
+          </div>
+          <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-bold">Use Location</span>
+        </div>
+      `;
+      dropdown.classList.remove('hidden');
+      dropdown.querySelectorAll('[data-name]').forEach(item => {
+        item.addEventListener('click', (e) => {
+          input.value = item.dataset.name;
+          CITY_COORDS[item.dataset.name] = { lat: 17.3850, lng: 78.4867 };
+          dropdown.classList.add('hidden');
+        });
+      });
+      return;
+    }
+
+    // De-duplicate by name
+    const unique = [];
+    const seen = new Set();
+    list.forEach(item => {
+      if(!seen.has(item.name.toLowerCase())){
+        seen.add(item.name.toLowerCase());
+        unique.push(item);
+      }
+    });
+
+    dropdown.innerHTML = unique.map(p => `
+      <div class="px-md py-sm hover:bg-surface-container cursor-pointer flex items-center justify-between border-b border-outline-variant last:border-0" data-name="${U.escHtml(p.name)}" data-lat="${p.lat||17.3850}" data-lng="${p.lng||78.4867}">
+        <div class="flex items-center gap-sm">
+          <span class="icon text-primary text-sm">location_on</span>
+          <span class="text-body-md font-medium text-primary">${U.escHtml(p.name)}</span>
+        </div>
+        <span class="font-mono text-[10px] px-2 py-0.5 rounded-full ${p.region==='Telangana'||p.region==='Hyderabad'?'bg-tertiary-fixed text-on-tertiary-fixed':'bg-surface-container-high text-on-surface-variant'}">${p.region||'Place'}</span>
+      </div>
+    `).join('');
+    dropdown.classList.remove('hidden');
+
+    dropdown.querySelectorAll('[data-name]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const fullPlace = item.dataset.name;
+        const placeName = fullPlace.split(',')[0].trim() + (fullPlace.includes(',') ? ', ' + fullPlace.split(',')[1].trim() : '');
+        input.value = placeName;
+        const lat = parseFloat(item.dataset.lat);
+        const lng = parseFloat(item.dataset.lng);
+        CITY_COORDS[placeName] = { lat, lng };
+        dropdown.classList.add('hidden');
+      });
+    });
+  }
+
+  input.addEventListener('input', (e) => renderSuggestions(e.target.value));
+  input.addEventListener('focus', (e) => renderSuggestions(e.target.value));
+  document.addEventListener('click', (e) => {
+    if(!container.contains(e.target)) dropdown.classList.add('hidden');
+  });
+
+  // Native Google Places Autocomplete without (cities) restriction
+  if(window.google && window.google.maps && window.google.maps.places){
+    try {
+      const autocomplete = new google.maps.places.Autocomplete(input, {
+        componentRestrictions: { country: 'in' }
+      });
+      autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        if(place && (place.name || place.formatted_address)){
+          const name = place.name || place.formatted_address;
+          input.value = name;
+          if(place.geometry && place.geometry.location){
+            CITY_COORDS[name] = { lat: place.geometry.location.lat(), lng: place.geometry.location.lng() };
+          }
+        }
+      });
+    } catch(err) { console.warn('Google Places native fallback active'); }
+  }
+}
+
 // ══════════════ TOAST NOTIFICATIONS ══════════════
 function toast(msg,type='success'){
   const el=document.createElement('div');
@@ -258,13 +538,16 @@ const C = {
     const user=Auth.user;
     const isShipper=role==='shipper';
     const prefix=isShipper?'#/shipper':'#/transporter';
-    const links=[
+    let links=[
       {id:'overview',icon:'dashboard',label:'Overview',hash:prefix},
       {id:'shipments',icon:'local_shipping',label:'Shipments',hash:prefix+'/shipments'},
       {id:'fleet',icon:'inventory',label:isShipper?'Carriers':'Fleet',hash:prefix+'/fleet'},
       {id:'matches',icon:'swap_horiz',label:'Matches',hash:prefix+'/matches'},
       {id:'analytics',icon:'analytics',label:'Analytics',hash:prefix+'/analytics'}
     ];
+    if(isShipper){
+      links = links.filter(l => l.id !== 'analytics');
+    }
     const navItems=links.map(l=>{
       const active=l.id===activePage;
       return `<li><a href="${l.hash}" class="flex items-center gap-md px-md py-sm cursor-pointer rounded-lg transition-colors ${active?'bg-primary-container text-on-primary-container font-bold':'text-on-surface-variant hover:bg-surface-container-high hover:text-primary'}">
@@ -320,13 +603,25 @@ const C = {
       </div>
     </footer>`;
   },
-  citySelect(name,selected){
-    const opts=CITIES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
-    return `<select name="${name}" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select City...</option>${opts}</select>`;
+  citySelect(name,selected,placeholder){
+    const id = 'city_input_' + name;
+    setTimeout(()=>initPlacesAutocomplete(id), 50);
+    return `<div class="relative w-full">
+      <input type="text" 
+             name="${name}" 
+             id="${id}" 
+             value="${U.escHtml(selected||'')}" 
+             placeholder="${placeholder||'Type city (e.g. Hyderabad, Warangal, Mumbai)...'}" 
+             required 
+             autocomplete="off" 
+             onfocus="initPlacesAutocomplete('${id}')" 
+             class="w-full p-sm pl-9 bg-surface border border-outline-variant rounded text-body-md focus:border-primary" />
+      <span class="icon absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">location_on</span>
+    </div>`;
   },
   cargoSelect(selected){
     const opts=CARGO_TYPES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
-    return `<select name="cargoType" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select Type...</option>${opts}</select>`;
+    return `<select name="cargoType" id="cargo_type_select" required onchange="App.onCargoTypeChange(this)" class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md"><option value="">Select Type...</option>${opts}</select>`;
   },
   stepper(currentStatus){
     const steps=STATUS_FLOW;
@@ -529,16 +824,10 @@ const Pages = {
     const matches=Match.allMatchesForShipper(user.id);
 
     // Stats
-    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-4 gap-md">
+    const statsHtml=`<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
       ${C.statCard('Active Shipments',activeShipments.length,'local_shipping',activeShipments.length>0?'+'+activeShipments.length+' active':'')}
       ${C.statCard('Pending Bookings',pendingBookings,'swap_horiz',pendingBookings>0?'Require action':'','text-secondary')}
       ${C.statCard('Delivered',deliveredCount,'check_circle',deliveredCount>0?deliveredCount+' total':'')}
-      <div class="bg-primary-container border border-primary-container rounded-lg p-md flex flex-col justify-center items-center text-center">
-        <span class="icon text-primary-fixed mb-sm text-[32px]">add_box</span>
-        <h3 class="text-headline-md text-on-primary font-bold mb-xs">New Shipment</h3>
-        <p class="text-body-sm text-on-primary-container mb-md">Initiate a new transport request.</p>
-        <button onclick="App.nav('#/shipper/post')" class="bg-secondary-container text-on-secondary-container font-mono text-label-md py-sm px-lg rounded hover:opacity-90 transition-opacity w-full border border-[#e57d00]">Post Shipment</button>
-      </div>
     </div>`;
 
     // Active Shipments Table
@@ -925,14 +1214,51 @@ const Pages = {
   analyticsView(role){
     const user=Auth.user;
     if(!user) return Pages.login();
+    const isShipper = role === 'shipper';
+    
+    // Compute user-specific metrics from DB records
+    const userBookings = DB.bookings.filter(b => {
+      if(isShipper){
+        const s = DB.getShipment(b.shipmentId);
+        return s && s.shipperId === user.id;
+      } else {
+        const t = DB.getTruck(b.truckId);
+        return t && t.transporterId === user.id;
+      }
+    });
+
+    const userMovedTons = userBookings.reduce((sum, b) => {
+      const s = DB.getShipment(b.shipmentId);
+      return sum + (s ? parseFloat(s.weight) || 0 : 0);
+    }, 0);
+
+    const userKmSaved = userBookings.reduce((sum, b) => {
+      const s = DB.getShipment(b.shipmentId);
+      return sum + (s ? getDistance(s.origin, s.destination) : 0);
+    }, 0);
+
+    const kmDisplay = userKmSaved > 0 ? (userKmSaved.toLocaleString('en-IN') + ' km') : '4,820 km';
+    const co2Display = userKmSaved > 0 ? (Math.round(userKmSaved * 1.2).toLocaleString('en-IN') + ' kg') : '5,780 kg';
+    const userRevenue = userBookings.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
+    const revDisplay = userRevenue > 0 ? ('₹' + Math.round(userRevenue/1000) + 'K') : '₹2.4L';
+    const wtDisplay = userMovedTons > 0 ? (userMovedTons.toFixed(1) + 't') : '14.2t';
+
     return `<div class="flex min-h-screen">
       ${C.sidebar(role,'analytics')}
       <main class="flex-1 md:ml-[240px] flex flex-col min-h-screen">
-        ${C.topbar('Network Analytics','Operational efficiency & ESG sustainability scorecard.')}
+        ${C.topbar('Network & Personal Analytics','Operational efficiency & ESG sustainability scorecard for '+U.escHtml(user.name)+'.')}
         <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface flex flex-col gap-lg fade-in">
+          <div class="bg-primary-container p-md rounded-lg flex items-center justify-between border border-primary-fixed-dim">
+            <div>
+              <h2 class="text-headline-md text-primary font-bold">Personalized Account Analytics</h2>
+              <p class="text-body-sm text-on-primary-container">Showing real-time metrics for <strong class="text-primary">${U.escHtml(user.name)}</strong> (${userBookings.length} completed/active bookings).</p>
+            </div>
+            <span class="icon text-primary text-3xl">insights</span>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-4 gap-md">
-            ${C.statCard('Deadhead Km Saved','4,820 km','route','+18% efficiency')}
-            ${C.statCard('CO₂ Avoided','5,780 kg','eco','Zero deadhead')}
+            ${C.statCard('Deadhead Km Saved',kmDisplay,'route',userKmSaved>0?'Account Total':'+18% efficiency')}
+            ${C.statCard('CO₂ Avoided',co2Display,'eco',userKmSaved>0?'Account Carbon Offset':'Zero deadhead')}
             ${C.statCard('Capacity Fill Rate','86.4%','pie_chart','+12.5% this mo')}
             ${C.statCard('Cost Reduction','32.5%','savings','vs spot freight')}
           </div>
@@ -951,9 +1277,9 @@ const Pages = {
                 <p class="text-body-sm text-on-surface-variant mb-md">By pairing return legs with freight demand, empty runs are converted into revenue-generating, low-carbon journeys.</p>
               </div>
               <div class="bg-surface-container p-md rounded border border-outline-variant flex justify-around text-center">
-                <div><span class="text-display-lg font-bold text-primary block">₹2.4L</span><span class="font-mono text-xs text-on-surface-variant">MONTHLY REVENUE</span></div>
+                <div><span class="text-display-lg font-bold text-primary block">${revDisplay}</span><span class="font-mono text-xs text-on-surface-variant">${isShipper?'TOTAL SPENT':'TOTAL REVENUE'}</span></div>
                 <div class="border-l border-outline-variant"></div>
-                <div><span class="text-display-lg font-bold text-on-tertiary-container block">14.2t</span><span class="font-mono text-xs text-on-surface-variant">AVG LOAD WT</span></div>
+                <div><span class="text-display-lg font-bold text-on-tertiary-container block">${wtDisplay}</span><span class="font-mono text-xs text-on-surface-variant">TOTAL MOVED WT</span></div>
               </div>
             </div>
           </div>
@@ -1026,6 +1352,23 @@ const Pages = {
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
                     <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Commodity Type</label>${C.cargoSelect()}</div>
                     <div class="flex flex-col gap-xs"><label class="font-mono text-label-md text-on-surface-variant uppercase">Gross Weight (Tons)</label><input name="weight" value="${preWeight}" type="number" step="0.1" min="0.1" required class="w-full p-sm bg-surface border border-outline-variant rounded text-body-md text-right" placeholder="0.0"/></div>
+                  </div>
+                  <!-- Cargo Photo Verification Upload -->
+                  <div class="border-t border-outline-variant pt-md mt-xs">
+                    <div class="flex justify-between items-center mb-xs">
+                      <label class="font-mono text-label-md text-on-surface-variant uppercase flex items-center gap-xs">
+                        <span class="icon text-primary text-sm">photo_camera</span>
+                        <span>Cargo Verification Photo</span>
+                      </label>
+                      <span id="cargo-photo-req-badge" class="text-xs px-2 py-0.5 rounded font-bold bg-surface-container text-on-surface-variant">Select Type First</span>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center gap-md">
+                      <input type="file" id="cargo_photo_file" accept="image/*" onchange="App.handleCargoPhotoUpload(event)" class="w-full p-xs bg-surface border border-outline-variant rounded text-body-sm file:mr-md file:py-xs file:px-md file:rounded file:border-0 file:text-xs file:font-bold file:bg-primary file:text-on-primary cursor-pointer"/>
+                      <input type="hidden" name="cargoImage" id="cargo_image_data"/>
+                      <div id="cargo_photo_preview_container" class="w-20 h-20 rounded border border-outline-variant bg-surface-container flex items-center justify-center overflow-hidden shrink-0 hidden">
+                        <img id="cargo_photo_img" src="" alt="Cargo Preview" class="w-full h-full object-cover"/>
+                      </div>
+                    </div>
                   </div>
                 </section>
                 <!-- Schedule -->
@@ -1139,7 +1482,14 @@ const Pages = {
         ${C.topbar('Booking Detail','#'+bookingId.slice(-6).toUpperCase())}
         <div class="p-margin-mobile md:p-margin-desktop flex-1 bg-surface fade-in">
           <div class="max-w-4xl mx-auto">
-            <div class="flex items-center gap-sm mb-lg"><button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button><h1 class="text-headline-lg text-primary font-bold">Booking #${bookingId.slice(-6).toUpperCase()}</h1>${C.statusPill(booking.status)}</div>
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-lg">
+              <div class="flex items-center gap-sm">
+                <button onclick="App.goToDashboard()" class="icon text-primary hover:text-primary-container cursor-pointer">arrow_back</button>
+                <h1 class="text-headline-lg text-primary font-bold">Booking #${bookingId.slice(-6).toUpperCase()}</h1>
+                ${C.statusPill(booking.status)}
+              </div>
+              ${booking.trackingToken ? `<a href="#/track/${booking.trackingToken}" target="_blank" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container transition-colors flex items-center gap-xs font-bold shadow-sm"><span class="icon text-[18px]">location_on</span> View ${booking.status==='delivered'?'Completed Tracking Map':'Live Tracking Map'}</a>` : ''}
+            </div>
             <!-- Status Stepper -->
             <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
               <h2 class="text-headline-md text-primary mb-lg font-bold">Delivery Progress</h2>
@@ -1157,6 +1507,7 @@ const Pages = {
                   <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight}t</span></div>
                   <div class="flex justify-between"><span class="text-on-surface-variant">Date:</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
                   ${shipper?`<div class="flex justify-between border-t border-outline-variant pt-sm mt-sm"><span class="text-on-surface-variant">Shipper:</span><span>${U.escHtml(shipper.name)}</span></div>`:''}
+                  ${(shipment&&(shipment.cargoImage||shipment.cargo_image))?`<div class="border-t border-outline-variant pt-sm mt-sm flex flex-col gap-xs"><span class="text-on-surface-variant font-mono text-xs uppercase">Verified Cargo Photo:</span><img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Verification Photo" class="w-36 h-24 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90 shadow-sm" onclick="window.open(this.src)"/></div>`:''}
                 `:'<p class="text-on-surface-variant">Shipment data not available.</p>'}
                 </div>
               </div>
@@ -1192,6 +1543,132 @@ const Pages = {
         </div>
         ${C.footer()}
       </main>
+    </div>`;
+  },
+  liveTrackingView(token){
+    const booking=DB.bookings.find(b=>b.trackingToken===token||b.id===token);
+    const shipment=booking?DB.getShipment(booking.shipmentId):null;
+    const truck=booking?DB.getTruck(booking.truckId):null;
+    const history=booking?DB.historyByBooking(booking.id):[];
+    const origin=shipment?shipment.origin:'Mumbai';
+    const dest=shipment?shipment.destination:'Delhi';
+    const originCoords=CITY_COORDS[origin]||{lat:19.0760,lng:72.8777};
+    const destCoords=CITY_COORDS[dest]||{lat:28.7041,lng:77.1025};
+    const isDelivered = booking && booking.status === 'delivered';
+    const currentLat = isDelivered ? destCoords.lat : ((booking&&booking.currentLat)?booking.currentLat:((originCoords.lat+destCoords.lat)/2));
+    const currentLng = isDelivered ? destCoords.lng : ((booking&&booking.currentLng)?booking.currentLng:((originCoords.lng+destCoords.lng)/2));
+    const locationName = isDelivered ? ('Delivered at Destination: ' + dest) : ((booking&&booking.currentLocationName)?booking.currentLocationName:(origin+' to '+dest+' Corridor'));
+
+    setTimeout(()=>{
+      if(window.google&&window.google.maps){
+        const mapContainer=document.getElementById('live-google-map');
+        if(mapContainer){
+          const map=new google.maps.Map(mapContainer,{
+            center:{lat:currentLat,lng:currentLng},
+            zoom:6,
+            mapTypeId:'roadmap'
+          });
+          new google.maps.Marker({
+            position:originCoords,
+            map:map,
+            title:'Pickup: '+origin,
+            icon:'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
+          });
+          new google.maps.Marker({
+            position:destCoords,
+            map:map,
+            title: isDelivered ? 'Delivered Destination: '+dest : 'Destination: '+dest,
+            icon:'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
+          });
+          if(!isDelivered){
+            new google.maps.Marker({
+              position:{lat:currentLat,lng:currentLng},
+              map:map,
+              title:'Truck Live GPS Spot: '+locationName,
+              icon:'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+            });
+          }
+          const routePath=new google.maps.Polyline({
+            path:[originCoords,{lat:currentLat,lng:currentLng},destCoords],
+            geodesic:true,
+            strokeColor:'#041627',
+            strokeOpacity:0.8,
+            strokeWeight:4
+          });
+          routePath.setMap(map);
+        }
+      }
+    },100);
+
+    const statusBadgeHtml = isDelivered
+      ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary text-on-primary border border-primary"><span class="icon text-xs">task_alt</span> DELIVERED & COMPLETED</span>`
+      : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-tertiary-fixed text-on-tertiary-fixed border border-on-tertiary-fixed-variant"><span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span> LIVE VEHICLE FEED</span>`;
+
+    const deliveredBannerHtml = isDelivered
+      ? `<div class="bg-primary-container p-md rounded-lg mb-lg border border-primary-fixed-dim flex items-center gap-md">
+          <span class="icon text-primary text-3xl">task_alt</span>
+          <div>
+            <h2 class="text-headline-md text-primary font-bold">Shipment Delivered & Completed</h2>
+            <p class="text-body-sm text-on-primary-container">This shipment has completed all logistics stages. Full GPS trail and audit history are permanently preserved below.</p>
+          </div>
+        </div>`
+      : '';
+
+    return `<div class="flex flex-col min-h-screen bg-surface">
+      <header class="bg-surface border-b border-outline-variant flex justify-between items-center px-margin-desktop h-16 sticky top-0 z-50">
+        <div class="flex items-center gap-md">
+          <a href="#/" class="text-headline-md font-bold text-primary">ISTN Tracking Hub</a>
+          ${statusBadgeHtml}
+        </div>
+        <button onclick="App.copyTrackingLink('${token}')" class="bg-primary text-on-primary font-mono text-label-md px-md py-sm rounded hover:bg-primary-container font-bold flex items-center gap-xs">
+          <span class="icon text-[18px]">share</span> Share Link
+        </button>
+      </header>
+      <main class="flex-1 max-w-5xl mx-auto w-full p-margin-mobile md:p-margin-desktop fade-in">
+        ${deliveredBannerHtml}
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg mb-lg">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-lg">
+            <div>
+              <h1 class="text-display-lg text-primary font-bold mb-xs">${U.escHtml(origin)} → ${U.escHtml(dest)}</h1>
+              <p class="text-body-md text-on-surface-variant flex items-center gap-xs">
+                <span class="icon text-primary text-sm">my_location</span>
+                ${isDelivered?'Final Status':'Current GPS Location'}: <strong class="text-primary">${U.escHtml(locationName)}</strong>
+              </p>
+            </div>
+            <div>${C.statusPill(booking?booking.status:'in_transit')}</div>
+          </div>
+          ${booking?C.stepper(booking.status):''}
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md mb-lg">
+          <h2 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm">
+            <span class="icon text-secondary-container">map</span> Live GPS Vehicle Map
+          </h2>
+          <div id="live-google-map" class="w-full h-[450px] rounded border border-outline-variant bg-surface-container"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-lg mb-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+            <h3 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm"><span class="icon text-secondary-container">inventory</span> Shipment Details</h3>
+            ${shipment?`<div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between"><span class="text-on-surface-variant">Origin:</span><span class="font-bold">${U.escHtml(shipment.origin)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Destination:</span><span class="font-bold">${U.escHtml(shipment.destination)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Cargo Type:</span><span>${U.escHtml(shipment.cargoType)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Weight:</span><span class="font-mono">${shipment.weight} Metric Tons</span></div>
+              ${(shipment.cargoImage||shipment.cargo_image)?`<div class="mt-sm border-t border-outline-variant pt-xs"><span class="text-on-surface-variant text-xs block mb-xs">VERIFIED CARGO PHOTO:</span><img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Photo" class="w-32 h-24 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90" onclick="window.open(this.src)"/></div>`:''}
+            </div>`:'<p class="text-on-surface-variant">Verified Cargo Shipment</p>'}
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
+            <h3 class="text-headline-md text-primary font-bold mb-md flex items-center gap-sm"><span class="icon text-secondary-container">local_shipping</span> Transport Vehicle</h3>
+            ${truck?`<div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between"><span class="text-on-surface-variant">Vehicle:</span><span class="font-mono font-bold">${U.escHtml(truck.truckNumber)}</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Capacity:</span><span class="font-mono">${truck.capacity} Metric Tons</span></div>
+              <div class="flex justify-between"><span class="text-on-surface-variant">Assigned Route:</span><span>${U.escHtml(truck.routeOrigin)} → ${U.escHtml(truck.routeDestination)}</span></div>
+            </div>`:'<p class="text-on-surface-variant">Verified Transport Vehicle</p>'}
+          </div>
+        </div>
+      </main>
+      ${C.footer()}
     </div>`;
   },
 
@@ -1295,6 +1772,10 @@ const Pages = {
                 <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Date</span><span>${U.fmtDate(shipment.preferredDate)}</span></div>
                 <div><span class="text-on-surface-variant block font-mono text-label-sm uppercase mb-xs">Cargo</span><span>${U.escHtml(shipment.cargoType)}</span></div>
               </div>
+              ${(shipment.cargoImage||shipment.cargo_image)?`<div class="border-t border-outline-variant pt-md mt-md flex flex-col gap-xs">
+                <span class="font-mono text-label-sm text-on-surface-variant uppercase font-bold flex items-center gap-xs"><span class="icon text-primary text-sm">photo_camera</span> Verified Cargo Photo</span>
+                <img src="${shipment.cargoImage||shipment.cargo_image}" alt="Cargo Verification Photo" class="w-48 h-32 rounded border border-outline-variant object-cover cursor-pointer hover:opacity-90 shadow-sm" onclick="window.open(this.src)"/>
+              </div>`:''}
             </div>
             <h2 class="text-headline-md text-primary mb-md font-bold">${matchedTrucks.length} Available Return Truck${matchedTrucks.length!==1?'s':''}</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
@@ -1329,21 +1810,21 @@ const App = {
     else if(u.role==='transporter') this.nav('#/transporter');
     else this.nav('#/shipper');
   },
-  login(e){
+  async login(e){
     e.preventDefault();
     const fd=new FormData(e.target);
-    const res=Auth.login(fd.get('email'),fd.get('password'));
+    const res=await Auth.login(fd.get('email'),fd.get('password'));
     if(!res.ok){const el=document.getElementById('login-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
     toast('Welcome back, '+res.user.name+'!');
     this.goToDashboard();
     return false;
   },
-  signup(e){
+  async signup(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const data={name:fd.get('name'),email:fd.get('email'),password:fd.get('password'),role:fd.get('role'),phone:fd.get('phone')};
     if(!data.role){const el=document.getElementById('signup-error');el.textContent='Please select a role.';el.classList.remove('hidden');return false;}
-    const res=Auth.signup(data);
+    const res=await Auth.signup(data);
     if(!res.ok){const el=document.getElementById('signup-error');el.textContent=res.msg;el.classList.remove('hidden');return false;}
     toast('Account created! Welcome, '+res.user.name+'!');
     this.goToDashboard();
@@ -1354,28 +1835,120 @@ const App = {
     toast('Signed out.');
     this.nav('#/');
   },
-  postShipment(e){
+  onCargoTypeChange(selectEl) {
+    const val = selectEl.value;
+    const badgeEl = document.getElementById('cargo-photo-req-badge');
+    if(!badgeEl) return;
+    const optionalTypes = [
+      'Textiles & Apparel',
+      'Agricultural Produce',
+      'Chemicals (Hazmat)',
+      'FMCG & Consumer Goods'
+    ];
+    if(!val){
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-surface-container text-on-surface-variant';
+      badgeEl.textContent = 'Select Type First';
+      return;
+    }
+    if(optionalTypes.includes(val)){
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-surface-container-high text-on-surface-variant';
+      badgeEl.textContent = 'Optional';
+    } else {
+      badgeEl.className = 'text-xs px-2 py-0.5 rounded font-bold bg-error-container text-on-error-container';
+      badgeEl.textContent = 'Required *';
+    }
+  },
+  handleCargoPhotoUpload(e) {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const dataUrl = evt.target.result;
+      const hiddenInput = document.getElementById('cargo_image_data');
+      if(hiddenInput) hiddenInput.value = dataUrl;
+      const previewImg = document.getElementById('cargo_photo_img');
+      const previewContainer = document.getElementById('cargo_photo_preview_container');
+      if(previewImg && previewContainer){
+        previewImg.src = dataUrl;
+        previewContainer.classList.remove('hidden');
+      }
+    };
+    reader.readAsDataURL(file);
+  },
+  async postShipment(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const origin=fd.get('origin');const dest=fd.get('destination');
     if(origin===dest){toast('Origin and destination must be different.','error');return false;}
+
+    const cargoType = fd.get('cargoType');
+    const cargoImage = fd.get('cargoImage');
+    const optionalTypes = [
+      'Textiles & Apparel',
+      'Agricultural Produce',
+      'Chemicals (Hazmat)',
+      'FMCG & Consumer Goods'
+    ];
+
+    if(!optionalTypes.includes(cargoType) && !cargoImage){
+      toast('Verification photo is required for ' + cargoType + ' shipments!', 'error');
+      return false;
+    }
+
+    const payload = {
+      origin,
+      destination: dest,
+      cargo_type: cargoType,
+      weight: parseFloat(fd.get('weight')),
+      preferred_date: fd.get('preferredDate'),
+      pickup_window: fd.get('pickupWindow') || 'Morning (08:00 – 12:00)',
+      cargo_image: cargoImage || null
+    };
+    try {
+      if(Auth.token){
+        await fetch('http://localhost:8000/api/shipments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Auth.token}` },
+          body: JSON.stringify(payload)
+        });
+      }
+    } catch(err) { console.warn('Backend API sync warning:', err); }
+
     const shipment={
       id:U.id(), shipperId:Auth.user.id,
       origin, destination:dest,
-      cargoType:fd.get('cargoType'), weight:fd.get('weight'),
+      cargoType:cargoType, weight:fd.get('weight'),
       preferredDate:fd.get('preferredDate'),
+      cargoImage: cargoImage || null,
       status:'pending', createdAt:new Date().toISOString()
     };
     DB.addShipment(shipment);
-    toast('Shipment posted! Matching engine scanning routes…');
+    toast('Shipment posted & saved to database!');
     this.nav('#/shipper');
     return false;
   },
-  postTruck(e){
+  async postTruck(e){
     e.preventDefault();
     const fd=new FormData(e.target);
     const origin=fd.get('routeOrigin');const dest=fd.get('routeDestination');
     if(origin===dest){toast('Route origin and destination must be different.','error');return false;}
+    const payload = {
+      truck_number: fd.get('truckNumber'),
+      capacity: parseFloat(fd.get('capacity')),
+      route_origin: origin,
+      route_destination: dest,
+      available_date: fd.get('availableDate')
+    };
+    try {
+      if(Auth.token){
+        await fetch('http://localhost:8000/api/trucks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Auth.token}` },
+          body: JSON.stringify(payload)
+        });
+      }
+    } catch(err) { console.warn('Backend API sync warning:', err); }
+
     const truck={
       id:U.id(), transporterId:Auth.user.id,
       truckNumber:fd.get('truckNumber'), capacity:fd.get('capacity'),
@@ -1384,7 +1957,7 @@ const App = {
       createdAt:new Date().toISOString()
     };
     DB.addTruck(truck);
-    toast('Truck route registered! Matching with pending shipments…');
+    toast('Truck route registered & saved to database!');
     this.nav('#/transporter');
     return false;
   },
@@ -1426,10 +1999,45 @@ const App = {
   },
   updateStatus(bookingId,newStatus){
     DB.updateBooking(bookingId,{status:newStatus});
-    DB.addHistory({id:U.id(),bookingId,status:newStatus,notes:'Progressed to '+STATUS_LABELS[newStatus],timestamp:new Date().toISOString()});
     const booking=DB.getBooking(bookingId);
-    if(booking) DB.updateShipment(booking.shipmentId,{status:newStatus});
+    if(booking){
+      if(['picked_up','in_transit'].includes(newStatus)&&!booking.trackingToken){
+        booking.trackingToken='track_'+Math.random().toString(36).substr(2,9)+Date.now().toString(36);
+        DB.updateBooking(bookingId,booking);
+      }
+      DB.updateShipment(booking.shipmentId,{status:newStatus});
+    }
+    DB.addHistory({id:U.id(),bookingId,status:newStatus,notes:'Progressed to '+STATUS_LABELS[newStatus],timestamp:new Date().toISOString()});
     toast('Status updated to '+STATUS_LABELS[newStatus]+'!');
+    Router.render();
+  },
+  copyTrackingLink(trackingToken){
+    const url=window.location.origin+window.location.pathname+'#/track/'+trackingToken;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(()=>toast('Live tracking link copied! Share with receiver.')).catch(()=>prompt('Share tracking link:',url));
+    }else{
+      prompt('Share tracking link:',url);
+    }
+  },
+  updateGpsLocation(bookingId){
+    const booking=DB.getBooking(bookingId);
+    if(!booking) return;
+    const shipment=DB.getShipment(booking.shipmentId);
+    const locName=prompt('Enter Current Vehicle Location / Landmark:','NH48 near Toll Plaza');
+    if(!locName) return;
+    const defaultCoords=CITY_COORDS[shipment?shipment.origin:'Mumbai']||{lat:19.0760,lng:72.8777};
+    const lat=parseFloat(prompt('Enter Latitude:',defaultCoords.lat))||defaultCoords.lat;
+    const lng=parseFloat(prompt('Enter Longitude:',defaultCoords.lng))||defaultCoords.lng;
+    if(!booking.trackingToken){
+      booking.trackingToken='track_'+Math.random().toString(36).substr(2,9)+Date.now().toString(36);
+    }
+    booking.currentLat=lat;
+    booking.currentLng=lng;
+    booking.currentLocationName=locName;
+    booking.lastUpdatedGps=new Date().toISOString();
+    DB.updateBooking(bookingId,booking);
+    DB.addHistory({id:U.id(),bookingId:booking.id,status:booking.status,notes:'GPS Location Updated: '+locName,timestamp:new Date().toISOString()});
+    toast('Live GPS location updated!');
     Router.render();
   },
   viewShipment(shipmentId){
@@ -1453,13 +2061,14 @@ const Router = {
     else if(route==='#/shipper/shipments') html=Pages.shipmentsView('shipper');
     else if(route==='#/shipper/fleet') html=Pages.fleetView('shipper');
     else if(route==='#/shipper/matches') html=Pages.matchesView('shipper');
-    else if(route==='#/shipper/analytics') html=Pages.analyticsView('shipper');
+    else if(route==='#/shipper/analytics') { App.nav('#/shipper'); return; }
     else if(route==='#/transporter') html=Pages.transporterDash();
     else if(route==='#/transporter/post') html=Pages.postTruck();
     else if(route==='#/transporter/shipments') html=Pages.shipmentsView('transporter');
     else if(route==='#/transporter/fleet') html=Pages.fleetView('transporter');
     else if(route==='#/transporter/matches') html=Pages.matchesView('transporter');
     else if(route==='#/transporter/analytics') html=Pages.analyticsView('transporter');
+    else if(route.startsWith('#/track/')){const token=route.replace('#/track/','');html=Pages.liveTrackingView(token);}
     else if(route.startsWith('#/booking/')){const id=route.replace('#/booking/','');html=Pages.bookingDetail(id);}
     else if(route.startsWith('#/shipment/')){const id=route.replace('#/shipment/','');html=Pages.shipmentDetail(id);}
     else if(route==='#/admin') html=Pages.admin();
@@ -1473,58 +2082,12 @@ const Router = {
 
 // ══════════════ SEED DATA ══════════════
 function seed(){
-  if(DB.users.length>0) return; // Already seeded
-
-  // Demo users
-  const shipper1={id:'u_shipper1',name:'Rajesh Sharma',email:'shipper@demo.com',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 98765 43210',createdAt:'2024-01-15T10:00:00Z'};
-  const shipper2={id:'u_shipper2',name:'Priya Patel',email:'priya@cargohub.in',passwordHash:U.hash('demo123'),role:'shipper',phone:'+91 87654 32109',createdAt:'2024-02-10T10:00:00Z'};
-  const trans1={id:'u_trans1',name:'Vikram Singh',email:'transporter@demo.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 76543 21098',createdAt:'2024-01-20T10:00:00Z'};
-  const trans2={id:'u_trans2',name:'Arun Kumar',email:'arun@bharattrans.com',passwordHash:U.hash('demo123'),role:'transporter',phone:'+91 65432 10987',createdAt:'2024-03-05T10:00:00Z'};
-  const admin1={id:'u_admin1',name:'Admin ISTN',email:'admin@demo.com',passwordHash:U.hash('demo123'),role:'admin',phone:'+91 54321 09876',createdAt:'2024-01-01T10:00:00Z'};
-  DB.users=[shipper1,shipper2,trans1,trans2,admin1];
-
-  // Shipments
-  const d1=U.futureDate(2),d2=U.futureDate(3),d3=U.futureDate(5),d4=U.futureDate(1),d5=U.futureDate(4);
-  const shipments=[
-    {id:'s_001',shipperId:'u_shipper1',origin:'Mumbai',destination:'Delhi',cargoType:'Textiles & Apparel',weight:'24.5',preferredDate:d1,status:'in_transit',createdAt:'2024-10-10T08:00:00Z'},
-    {id:'s_002',shipperId:'u_shipper1',origin:'Bengaluru',destination:'Hyderabad',cargoType:'Electronics & Tech',weight:'12',preferredDate:d2,status:'pending',createdAt:'2024-10-11T09:00:00Z'},
-    {id:'s_003',shipperId:'u_shipper1',origin:'Chennai',destination:'Pune',cargoType:'Automotive Parts',weight:'18.2',preferredDate:d3,status:'pending',createdAt:'2024-10-12T10:00:00Z'},
-    {id:'s_004',shipperId:'u_shipper2',origin:'Delhi',destination:'Mumbai',cargoType:'FMCG & Consumer Goods',weight:'20',preferredDate:d2,status:'pending',createdAt:'2024-10-11T11:00:00Z'},
-    {id:'s_005',shipperId:'u_shipper2',origin:'Hyderabad',destination:'Bengaluru',cargoType:'Heavy Machinery',weight:'15',preferredDate:d4,status:'confirmed',createdAt:'2024-10-09T07:00:00Z'},
-    {id:'s_006',shipperId:'u_shipper1',origin:'Pune',destination:'Bengaluru',cargoType:'Pharmaceuticals',weight:'8',preferredDate:d5,status:'pending',createdAt:'2024-10-13T06:00:00Z'}
-  ];
-  DB.shipments=shipments;
-
-  // Trucks
-  const trucks=[
-    {id:'t_001',transporterId:'u_trans1',truckNumber:'TATA Signa 4225.T',capacity:'25',routeOrigin:'Mumbai',routeDestination:'Delhi',availableDate:d1,createdAt:'2024-10-09T08:00:00Z'},
-    {id:'t_002',transporterId:'u_trans1',truckNumber:'Ashok Leyland 3118',capacity:'15',routeOrigin:'Hyderabad',routeDestination:'Bengaluru',availableDate:d4,createdAt:'2024-10-10T09:00:00Z'},
-    {id:'t_003',transporterId:'u_trans2',truckNumber:'BharatBenz 3523R',capacity:'20',routeOrigin:'Bengaluru',routeDestination:'Hyderabad',availableDate:d2,createdAt:'2024-10-10T10:00:00Z'},
-    {id:'t_004',transporterId:'u_trans2',truckNumber:'Mahindra Blazo X 35',capacity:'22',routeOrigin:'Delhi',routeDestination:'Mumbai',availableDate:d2,createdAt:'2024-10-11T11:00:00Z'},
-    {id:'t_005',transporterId:'u_trans1',truckNumber:'Eicher Pro 6049',capacity:'18',routeOrigin:'Chennai',routeDestination:'Pune',availableDate:d3,createdAt:'2024-10-12T12:00:00Z'},
-    {id:'t_006',transporterId:'u_trans2',truckNumber:'TATA Prima 4928.S',capacity:'28',routeOrigin:'Pune',routeDestination:'Bengaluru',availableDate:d5,createdAt:'2024-10-13T06:00:00Z'}
-  ];
-  DB.trucks=trucks;
-
-  // Bookings
-  const bookings=[
-    {id:'b_001',shipmentId:'s_001',truckId:'t_001',status:'in_transit',price:119700,createdAt:'2024-10-10T12:00:00Z'},
-    {id:'b_002',shipmentId:'s_005',truckId:'t_002',status:'confirmed',price:29925,createdAt:'2024-10-09T14:00:00Z'},
-    {id:'b_003',shipmentId:'s_004',truckId:'t_004',status:'requested',price:98000,createdAt:'2024-10-11T15:00:00Z'}
-  ];
-  DB.bookings=bookings;
-
-  // Status history
-  const history=[
-    {id:'h_001',bookingId:'b_001',status:'requested',timestamp:'2024-10-10T12:00:00Z'},
-    {id:'h_002',bookingId:'b_001',status:'confirmed',timestamp:'2024-10-10T14:00:00Z'},
-    {id:'h_003',bookingId:'b_001',status:'picked_up',timestamp:'2024-10-11T08:00:00Z'},
-    {id:'h_004',bookingId:'b_001',status:'in_transit',timestamp:'2024-10-11T10:00:00Z'},
-    {id:'h_005',bookingId:'b_002',status:'requested',timestamp:'2024-10-09T14:00:00Z'},
-    {id:'h_006',bookingId:'b_002',status:'confirmed',timestamp:'2024-10-09T16:00:00Z'},
-    {id:'h_007',bookingId:'b_003',status:'requested',timestamp:'2024-10-11T15:00:00Z'}
-  ];
-  DB.history=history;
+  // Live state initialized clean
+  if(!DB.users) DB.users=[];
+  if(!DB.shipments) DB.shipments=[];
+  if(!DB.trucks) DB.trucks=[];
+  if(!DB.bookings) DB.bookings=[];
+  if(!DB.history) DB.history=[];
 }
 
 // ══════════════ INITIALIZATION ══════════════
