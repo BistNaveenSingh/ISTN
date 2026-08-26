@@ -538,13 +538,16 @@ const C = {
     const user=Auth.user;
     const isShipper=role==='shipper';
     const prefix=isShipper?'#/shipper':'#/transporter';
-    const links=[
+    let links=[
       {id:'overview',icon:'dashboard',label:'Overview',hash:prefix},
       {id:'shipments',icon:'local_shipping',label:'Shipments',hash:prefix+'/shipments'},
       {id:'fleet',icon:'inventory',label:isShipper?'Carriers':'Fleet',hash:prefix+'/fleet'},
       {id:'matches',icon:'swap_horiz',label:'Matches',hash:prefix+'/matches'},
       {id:'analytics',icon:'analytics',label:'Analytics',hash:prefix+'/analytics'}
     ];
+    if(isShipper){
+      links = links.filter(l => l.id !== 'analytics');
+    }
     const navItems=links.map(l=>{
       const active=l.id===activePage;
       return `<li><a href="${l.hash}" class="flex items-center gap-md px-md py-sm cursor-pointer rounded-lg transition-colors ${active?'bg-primary-container text-on-primary-container font-bold':'text-on-surface-variant hover:bg-surface-container-high hover:text-primary'}">
@@ -1961,7 +1964,7 @@ const Router = {
     else if(route==='#/shipper/shipments') html=Pages.shipmentsView('shipper');
     else if(route==='#/shipper/fleet') html=Pages.fleetView('shipper');
     else if(route==='#/shipper/matches') html=Pages.matchesView('shipper');
-    else if(route==='#/shipper/analytics') html=Pages.analyticsView('shipper');
+    else if(route==='#/shipper/analytics') { App.nav('#/shipper'); return; }
     else if(route==='#/transporter') html=Pages.transporterDash();
     else if(route==='#/transporter/post') html=Pages.postTruck();
     else if(route==='#/transporter/shipments') html=Pages.shipmentsView('transporter');
