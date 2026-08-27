@@ -8,6 +8,7 @@ from ..models import Booking, Shipment, Truck, StatusHistory, User
 from ..schemas import BookingCreate, BookingResponse, StatusUpdate, LocationUpdate, TrackingResponse
 from ..auth import get_current_user
 from ..matching import calculate_estimated_price
+from ..whatsapp import notify_booking_created, notify_booking_status_update
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 
@@ -64,6 +65,12 @@ def create_booking(
     db.add(history_entry)
     db.commit()
     db.refresh(booking)
+
+    # Trigger WhatsApp notification to shipper and transporter (fire-and-forget)
+    shipper = shipment.shipper or db.query(User).filter(User.id == shipment.shipper_id).first()
+    transporter = truck.transporter or db.query(User).filter(User.id == truck.transporter_id).first()
+    if shipper and transporter:
+        notify_booking_created(booking, shipment, truck, shipper, transporter)
 
     return booking
 
@@ -134,6 +141,15 @@ def update_booking_status(
     db.add(history_entry)
     db.commit()
     db.refresh(booking)
+
+    # Trigger WhatsApp status update notification (fire-and-forget)
+    shipment = booking.shipment or db.query(Shipment).filter(Shipment.id == booking.shipment_id).first()
+    truck = booking.truck or db.query(Truck).filter(Truck.id == booking.truck_id).first()
+    if shipment and truck:
+        shipper = shipment.shipper or db.query(User).filter(User.id == shipment.shipper_id).first()
+        transporter = truck.transporter or db.query(User).filter(User.id == truck.transporter_id).first()
+        if shipper and transporter:
+            notify_booking_status_update(booking, shipment, truck, shipper, transporter, new_status)
 
     return booking
 

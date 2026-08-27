@@ -5,6 +5,7 @@ from ..database import get_db
 from ..models import Shipment, User
 from ..schemas import ShipmentCreate, ShipmentResponse
 from ..auth import get_current_user
+from ..whatsapp import notify_shipment_created
 
 router = APIRouter(prefix="/api/shipments", tags=["Shipments"])
 
@@ -40,6 +41,10 @@ def create_shipment(
     db.add(shipment)
     db.commit()
     db.refresh(shipment)
+
+    # Trigger WhatsApp notification (fire-and-forget)
+    notify_shipment_created(shipment, current_user)
+
     return shipment
 
 @router.get("", response_model=List[ShipmentResponse])
